@@ -31,13 +31,22 @@ test('сгибание пальца — сумма углов в сустава�
 
 test('flexionState: границы для длинных пальцев и большого', () => {
   assert.equal(flexionState('index', 0), 'straight');
-  assert.equal(flexionState('index', 49.9), 'straight');
-  assert.equal(flexionState('index', 50), 'half');
+  assert.equal(flexionState('index', 79.9), 'straight');
+  assert.equal(flexionState('index', 80), 'half');
   assert.equal(flexionState('index', 149.9), 'half');
   assert.equal(flexionState('index', 150), 'bent');
   assert.equal(flexionState('thumb', 39.9), 'straight');
   assert.equal(flexionState('thumb', 40), 'half');
   assert.equal(flexionState('thumb', 90), 'bent');
+});
+
+test('flexionState: значения калибровки с живой руки', () => {
+  // Открытая ладонь (пальцы вместе и разведены) — все прямые.
+  for (const v of [33, 46, 50, 52, 54, 57, 60, 66]) assert.equal(flexionState('index', v), 'straight');
+  for (const v of [23, 29]) assert.equal(flexionState('thumb', v), 'straight');
+  // Кулак — все согнуты.
+  for (const v of [209, 225, 232, 243]) assert.equal(flexionState('index', v), 'bent');
+  assert.equal(flexionState('thumb', 115), 'bent');
 });
 
 test('handFromLabel', () => {
