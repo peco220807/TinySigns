@@ -2,6 +2,9 @@
 *::before,
 *::after { box-sizing: border-box; }
 
+/* Атрибут hidden всегда скрывает элемент, даже если в CSS задан display. */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
@@ -58,6 +61,11 @@ button:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
 
 .status { font-weight: 500; }
 .status.error { color: #b00020; }
+.status.ok { color: #1b5e20; }
+.status.hint { color: #8a3c00; }
+
+.shape-picker { display: block; margin-top: 1rem; }
+.shape-picker select { font: inherit; padding: 0.3rem; margin-left: 0.5rem; }
 
 .debug {
   margin-top: 1.5rem;
