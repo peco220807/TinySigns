@@ -27,6 +27,36 @@ test('тестовые формы разработчика не проверен
   assert.equal(lessonShapes().some((s) => s.id.startsWith('test-')), false);
 });
 
+const VALID = {
+  id: 'x', title: 'X', letter: null, verified: false, source: 's',
+  description: null, descriptionSource: null, video: null, palm: 'side',
+  fingers: { thumb: 'bent', index: 'straight', middle: 'straight', ring: 'bent', pinky: 'bent' },
+};
+
+test('validateShape: корректный тестовый эталон без буквы', () => {
+  assert.deepEqual(validateShape(VALID), []);
+});
+
+test('validateShape: letter — одна заглавная буква или null', () => {
+  assert.deepEqual(validateShape({ ...VALID, letter: 'Ё' }), []);
+  assert.equal(validateShape({ ...VALID, letter: 'ж' }).length, 1);
+  assert.equal(validateShape({ ...VALID, letter: 'AB' }).length, 1);
+  assert.equal(validateShape({ ...VALID, letter: undefined }).length, 1);
+});
+
+test('validateShape: проверенному эталону нужны буква, описание и автор описания', () => {
+  const errors = validateShape({ ...VALID, verified: true });
+  assert.equal(errors.length, 3, errors.join('; '));
+  assert.deepEqual(
+    validateShape({ ...VALID, verified: true, letter: 'Б', description: 'Текст', descriptionSource: 'Автор' }),
+    [],
+  );
+});
+
+test('validateShape: пустая строка вместо описания — ошибка', () => {
+  assert.equal(validateShape({ ...VALID, description: '  ' }).length, 1);
+});
+
 test('validateShape находит ошибки', () => {
   const errors = validateShape({ id: 'x', title: 'X', verified: 'yes', source: 's', palm: 'up', fingers: {} });
   assert.ok(errors.length >= 3);
