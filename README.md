@@ -14,18 +14,19 @@
 
 ## Запуск
 
-Зависимости не нужны. Камера в браузере работает только на `localhost` или
-по HTTPS.
+Нужен только Node.js, устанавливать пакеты не требуется. Камера в браузере
+работает только на `localhost` или по HTTPS.
 
 ```sh
-python -m http.server 8000
+node scripts/serve.mjs
 ```
 
-Затем откройте http://localhost:8000.
+Затем откройте http://localhost:8000. Другой порт: `node scripts/serve.mjs 8080`.
 
 ## Структура
 
 - `index.html` — точка входа
 - `src/` — код и стили
-- `public/` — статические файлы (иконки, изображения)
+- `public/` — статические файлы; `public/vendor/` — локальная копия MediaPipe
+- `scripts/` — служебные скрипты (локальный сервер)
 - `samples/` — эталоны, см. [samples/README.md](samples/README.md)
