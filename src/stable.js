@@ -1,9 +1,9 @@
 // Защита от мигания подсказок: новый результат показывается, только если
 // он держится не меньше holdMs. До этого остаётся прежний.
 
-export const HOLD_MS = 400;
+import { FEEDBACK_HOLD_MS } from './config.js';
 
-export function createStabilizer(holdMs = HOLD_MS) {
+export function createStabilizer(holdMs = FEEDBACK_HOLD_MS) {
   let candidateKey = null;
   let candidateSince = 0;
   let stable = null; // { key, value }

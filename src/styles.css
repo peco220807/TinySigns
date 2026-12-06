@@ -64,8 +64,78 @@ button:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
 .status.ok { color: #1b5e20; }
 .status.hint { color: #8a3c00; }
 
-.shape-picker { display: block; margin-top: 1rem; }
-.shape-picker select { font: inherit; padding: 0.3rem; margin-left: 0.5rem; }
+button.secondary { background: #fff; color: #2457d6; box-shadow: inset 0 0 0 2px #2457d6; }
+
+/* Урок */
+.letter-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.letter-button {
+  min-width: 3rem;
+  background: #fff;
+  color: #1a1a1a;
+  box-shadow: inset 0 0 0 2px #c5cbd8;
+}
+
+.letter-button[aria-pressed="true"] {
+  background: #2457d6;
+  color: #fff;
+  box-shadow: none;
+}
+
+/* Засчитанная буква: галочка, а не только цвет. */
+.letter-button.passed::after { content: " ✓"; }
+
+.letter-card h2 { margin: 0.5rem 0; font-size: 2rem; }
+.letter-card h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }
+.letter-card ul { margin: 0; padding-left: 1.25rem; }
+
+.reference-video {
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #222;
+}
+
+.reference-video video { width: 100%; height: 100%; object-fit: contain; }
+
+.reference-video.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  text-align: center;
+  background: #eceff4;
+  color: #444;
+  border: 2px dashed #b8c0cf;
+}
+
+.success { font-size: 1.25rem; font-weight: 700; color: #1b5e20; }
+.success:empty { display: none; }
+
+.lesson-done {
+  margin: 1rem 0;
+  padding: 1rem;
+  border-radius: 8px;
+  background: #e8f5e9;
+}
+
+.lesson-done p { margin-top: 0; font-weight: 600; }
+
+/* На широком экране: карточка буквы слева, камера справа. */
+@media (min-width: 960px) {
+  main { max-width: 1100px; }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+}
 
 .debug {
   margin-top: 1.5rem;

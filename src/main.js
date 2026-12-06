@@ -6,6 +6,7 @@ import { checkShape, resultKey } from './check.js';
 import { feedbackText } from './feedback.js';
 import { SHAPES, lessonShapes } from './shapes.js';
 import { createStabilizer } from './stable.js';
+import { initLessonUI } from './lesson-ui.js';
 
 const video = document.getElementById('camera');
 const overlay = document.getElementById('overlay');
@@ -14,8 +15,6 @@ const startBtn = document.getElementById('start');
 const stopBtn = document.getElementById('stop');
 const statusEl = document.getElementById('status');
 const handStatusEl = document.getElementById('hand-status');
-const shapeSelect = document.getElementById('shape-select');
-const shapeNoteEl = document.getElementById('shape-note');
 const updateDebug = initDebugPanel(document.getElementById('debug'));
 
 const CAMERA_MESSAGES = {
@@ -57,41 +56,22 @@ function clearHand() {
   ctx.clearRect(0, 0, overlay.width, overlay.height);
   stabilizer.reset();
   showFeedback(null);
+  lessonUI.resetHold();
 }
 
-// Эталоны в списке: в режиме отладки — все, включая тестовые; иначе — только
+// Урок: в режиме отладки — все эталоны, включая тестовые; иначе — только
 // проверенные носителем РЖЯ.
-function initShapeSelect() {
-  const debug = isDebugMode();
-  const shapes = debug ? SHAPES : lessonShapes();
-
-  if (shapes.length === 0) {
-    shapeNoteEl.textContent =
-      'Эталоны букв ещё не добавлены: их проверяют носители РЖЯ. ' +
-      'Пока приложение показывает только, видна ли рука в кадре.';
-    return;
-  }
-
-  for (const shape of shapes) {
-    const option = document.createElement('option');
-    option.value = shape.id;
-    option.textContent = shape.verified ? shape.title : `${shape.title} (не проверено)`;
-    shapeSelect.append(option);
-  }
-  shapeSelect.closest('label').hidden = false;
-  if (debug) {
-    shapeNoteEl.textContent =
-      'Режим отладки: тестовые формы не являются буквами РЖЯ и нужны только для проверки механизма.';
-  }
-
-  shapeSelect.addEventListener('change', () => {
-    reference = shapes.find((s) => s.id === shapeSelect.value) ?? null;
+const debug = isDebugMode();
+const lessonUI = initLessonUI({
+  shapes: debug ? SHAPES : lessonShapes(),
+  debug,
+  letterParam: new URLSearchParams(location.search).get('letter'),
+  onReferenceChange(shape) {
+    reference = shape;
     stabilizer.reset();
     showFeedback(null);
-  });
-}
-
-initShapeSelect();
+  },
+});
 
 function loop(tracker, id) {
   if (!running || id !== loopId) return;
@@ -120,6 +100,7 @@ function loop(tracker, id) {
 
     drawHand(ctx, result.landmarks[0], shown);
     showFeedback(shown);
+    lessonUI.handleResult(shown, performance.now());
     updateDebug?.(shape);
   }
   requestAnimationFrame(() => loop(tracker, id));
