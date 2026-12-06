@@ -1,5 +1,12 @@
 import { startCamera, stopCamera } from './camera.js';
 import { createHandTracker, drawHand } from './hands.js';
+import { analyzeHand } from './handshape.js';
+import { initDebugPanel, isDebugMode } from './debug.js';
+import { checkShape, resultKey } from './check.js';
+import { feedbackText } from './feedback.js';
+import { SHAPES, lessonShapes } from './shapes.js';
+import { createStabilizer } from './stable.js';
+import { initLessonUI } from './lesson-ui.js';
 
 const video = document.getElementById('camera');
 const overlay = document.getElementById('overlay');
@@ -8,6 +15,7 @@ const startBtn = document.getElementById('start');
 const stopBtn = document.getElementById('stop');
 const statusEl = document.getElementById('status');
 const handStatusEl = document.getElementById('hand-status');
+const updateDebug = initDebugPanel(document.getElementById('debug'));
 
 const CAMERA_MESSAGES = {
   INSECURE_CONTEXT: 'Камера доступна только на localhost или по HTTPS.',
@@ -18,28 +26,52 @@ const CAMERA_MESSAGES = {
   UNKNOWN: 'Не удалось включить камеру.',
 };
 
-// Сообщения о руке в кадре. Это не оценка жеста, только наличие руки.
-const HAND_MESSAGES = {
-  HAND_VISIBLE: 'Рука в кадре.',
-  HAND_NOT_VISIBLE: 'Рука не видна. Поднимите руку так, чтобы вся кисть была в кадре.',
-};
-
 let trackerPromise = null;
 let running = false;
 let loopId = 0; // номер текущего цикла: старые циклы сами завершаются
 let lastVideoTime = -1;
-let lastHandCode = null;
+let lastFeedbackKey = null;
+let reference = null; // выбранный эталон или null — тогда только «рука в кадре / не видна»
+const stabilizer = createStabilizer();
 
 function setStatus(el, text, isError = false) {
   el.textContent = text;
   el.classList.toggle('error', isError);
 }
 
-function setHandCode(code) {
-  if (code === lastHandCode) return; // не трогаем DOM на каждом кадре
-  lastHandCode = code;
-  setStatus(handStatusEl, code ? HAND_MESSAGES[code] : '');
+// Подсказка текстом. result === null — подсказки нет.
+function showFeedback(result) {
+  const key = result ? resultKey(result) : null;
+  if (key === lastFeedbackKey) return; // не трогаем DOM на каждом кадре
+  lastFeedbackKey = key;
+  setStatus(handStatusEl, result ? feedbackText(result) : '');
+  handStatusEl.classList.toggle('ok', result?.code === 'OK');
+  handStatusEl.classList.toggle(
+    'hint',
+    Boolean(result) && !['OK', 'HAND_VISIBLE'].includes(result.code),
+  );
 }
+
+function clearHand() {
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  stabilizer.reset();
+  showFeedback(null);
+  lessonUI.resetHold();
+}
+
+// Урок: в режиме отладки — все эталоны, включая тестовые; иначе — только
+// проверенные носителем РЖЯ.
+const debug = isDebugMode();
+const lessonUI = initLessonUI({
+  shapes: debug ? SHAPES : lessonShapes(),
+  debug,
+  letterParam: new URLSearchParams(location.search).get('letter'),
+  onReferenceChange(shape) {
+    reference = shape;
+    stabilizer.reset();
+    showFeedback(null);
+  },
+});
 
 function loop(tracker, id) {
   if (!running || id !== loopId) return;
@@ -60,17 +92,23 @@ function loop(tracker, id) {
       return;
     }
 
-    const landmarks = result.landmarks[0];
-    drawHand(ctx, landmarks);
-    setHandCode(landmarks ? 'HAND_VISIBLE' : 'HAND_NOT_VISIBLE');
+    const shape = analyzeHand(result);
+    const raw = reference
+      ? checkShape(shape, reference)
+      : { code: shape ? 'HAND_VISIBLE' : 'HAND_NOT_VISIBLE' };
+    const shown = stabilizer.push(resultKey(raw), raw, performance.now());
+
+    drawHand(ctx, result.landmarks[0], shown);
+    showFeedback(shown);
+    lessonUI.handleResult(shown, performance.now());
+    updateDebug?.(shape);
   }
   requestAnimationFrame(() => loop(tracker, id));
 }
 
 // Ошибка на GPU: один раз пересоздаём модель на CPU. Иначе сообщаем текстом.
 async function handleDetectError(tracker) {
-  ctx.clearRect(0, 0, overlay.width, overlay.height);
-  setHandCode(null);
+  clearHand();
   tracker.landmarker.close();
   trackerPromise = null;
 
@@ -107,8 +145,7 @@ async function runTracker() {
 function stopAll() {
   running = false;
   stopCamera(video);
-  ctx.clearRect(0, 0, overlay.width, overlay.height);
-  setHandCode(null);
+  clearHand();
 }
 
 startBtn.addEventListener('click', async () => {
