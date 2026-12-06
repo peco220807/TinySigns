@@ -26,6 +26,7 @@ const HAND_MESSAGES = {
 
 let trackerPromise = null;
 let running = false;
+let loopId = 0; // номер текущего цикла: старые циклы сами завершаются
 let lastVideoTime = -1;
 let lastHandCode = null;
 
@@ -40,20 +41,67 @@ function setHandCode(code) {
   setStatus(handStatusEl, code ? HAND_MESSAGES[code] : '');
 }
 
-function loop(tracker) {
-  if (!running) return;
+function loop(tracker, id) {
+  if (!running || id !== loopId) return;
   if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
     if (overlay.width !== video.videoWidth || overlay.height !== video.videoHeight) {
       overlay.width = video.videoWidth;
       overlay.height = video.videoHeight;
     }
-    const result = tracker.detectForVideo(video, performance.now());
+
+    let result;
+    try {
+      result = tracker.landmarker.detectForVideo(video, performance.now());
+    } catch (err) {
+      console.error(err);
+      running = false;
+      handleDetectError(tracker);
+      return;
+    }
+
     const landmarks = result.landmarks[0];
     drawHand(ctx, landmarks);
     setHandCode(landmarks ? 'HAND_VISIBLE' : 'HAND_NOT_VISIBLE');
   }
-  requestAnimationFrame(() => loop(tracker));
+  requestAnimationFrame(() => loop(tracker, id));
+}
+
+// Ошибка на GPU: один раз пересоздаём модель на CPU. Иначе сообщаем текстом.
+async function handleDetectError(tracker) {
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  setHandCode(null);
+  tracker.landmarker.close();
+  trackerPromise = null;
+
+  if (tracker.delegate !== 'GPU') {
+    setStatus(statusEl, 'Не удалось распознать руку. Обновите страницу.', true);
+    return;
+  }
+
+  setStatus(statusEl, 'Камера включена. Переключаем распознавание на процессор…');
+  trackerPromise = createHandTracker({ forceCpu: true });
+  await runTracker();
+}
+
+// Ждёт модель и запускает цикл распознавания.
+async function runTracker() {
+  let tracker;
+  try {
+    tracker = await trackerPromise;
+  } catch (err) {
+    console.error(err);
+    trackerPromise = null; // можно попробовать снова
+    setStatus(statusEl, 'Камера включена, но модель руки не загрузилась.', true);
+    return;
+  }
+
+  if (!video.srcObject) return; // камеру выключили, пока грузилась модель
+  setStatus(statusEl, 'Камера включена.');
+  running = true;
+  lastVideoTime = -1;
+  loopId += 1;
+  loop(tracker, loopId);
 }
 
 function stopAll() {
@@ -78,21 +126,7 @@ startBtn.addEventListener('click', async () => {
 
   setStatus(statusEl, 'Камера включена. Загружаем модель руки…');
   trackerPromise ??= createHandTracker();
-  let tracker;
-  try {
-    tracker = await trackerPromise;
-  } catch (err) {
-    console.error(err);
-    trackerPromise = null; // можно попробовать снова
-    setStatus(statusEl, 'Камера включена, но модель руки не загрузилась.', true);
-    return;
-  }
-
-  if (!video.srcObject) return; // камеру выключили, пока грузилась модель
-  setStatus(statusEl, 'Камера включена.');
-  running = true;
-  lastVideoTime = -1;
-  loop(tracker);
+  await runTracker();
 });
 
 stopBtn.addEventListener('click', () => {

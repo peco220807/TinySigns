@@ -12,20 +12,28 @@ const MODEL_PATH = new URL('models/hand_landmarker.task', VENDOR).href;
 
 export const HAND_CONNECTIONS = HandLandmarker.HAND_CONNECTIONS;
 
-export async function createHandTracker() {
-  const fileset = await FilesetResolver.forVisionTasks(WASM_PATH);
-  const options = (delegate) => ({
-    baseOptions: { modelAssetPath: MODEL_PATH, delegate },
-    runningMode: 'VIDEO',
-    numHands: 1,
-  });
+let filesetPromise = null;
 
-  try {
-    return await HandLandmarker.createFromOptions(fileset, options('GPU'));
-  } catch (err) {
-    console.warn('GPU недоступен, используем CPU', err);
-    return HandLandmarker.createFromOptions(fileset, options('CPU'));
+// Возвращает { landmarker, delegate }. Сначала пробует GPU, при ошибке — CPU.
+// forceCpu: true — сразу CPU (например, если GPU сломался во время работы).
+export async function createHandTracker({ forceCpu = false } = {}) {
+  filesetPromise ??= FilesetResolver.forVisionTasks(WASM_PATH);
+  const fileset = await filesetPromise;
+  const create = (delegate) =>
+    HandLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: MODEL_PATH, delegate },
+      runningMode: 'VIDEO',
+      numHands: 1,
+    }).then((landmarker) => ({ landmarker, delegate }));
+
+  if (!forceCpu) {
+    try {
+      return await create('GPU');
+    } catch (err) {
+      console.warn('GPU недоступен, используем CPU', err);
+    }
   }
+  return create('CPU');
 }
 
 // Рисует точки и связи руки. Координаты landmarks нормированы (0..1).
