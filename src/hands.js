@@ -4,7 +4,7 @@
 import {
   FilesetResolver,
   HandLandmarker,
-} from '../public/vendor/mediapipe/vision_bundle.mjs';
+} from '../public/vendor/mediapipe/vision_bundle.js';
 
 const VENDOR = new URL('../public/vendor/mediapipe/', import.meta.url);
 const WASM_PATH = new URL('wasm', VENDOR).href;

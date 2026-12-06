@@ -23,6 +23,8 @@ node scripts/serve.mjs
 
 Затем откройте http://localhost:8000. Другой порт: `node scripts/serve.mjs 8080`.
 
+Подойдёт и любой другой статический сервер, например `python -m http.server 8000`.
+
 ## Структура
 
 - `index.html` — точка входа
