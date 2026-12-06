@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TinySigns — камера</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <main>
+    <h1>TinySigns</h1>
+    <p class="note">
+      Видео обрабатывается только в вашем браузере. Оно не отправляется
+      на сервер и не сохраняется.
+    </p>
+
+    <div class="stage">
+      <video id="camera" autoplay playsinline muted></video>
+    </div>
+
+    <div class="controls">
+      <button id="start" type="button">Включить камеру</button>
+      <button id="stop" type="button" disabled>Выключить камеру</button>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite">
+      Камера выключена.
+    </p>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
