@@ -30,6 +30,18 @@
     <p id="hand-status" class="status" role="status" aria-live="polite"></p>
   </main>
 
-  <script type="module" src="src/main.js"></script>
+  <script>
+    // Если модули не загрузились (сеть, сервер, старый браузер), кнопки
+    // не работают. Сообщаем об этом текстом, а не молчим.
+    function showLoadError() {
+      var status = document.getElementById('status');
+      status.textContent = 'Не удалось загрузить приложение. Обновите страницу ' +
+        '(Ctrl+F5). Если не помогло, запустите сервер командой ' +
+        'node scripts/serve.mjs.';
+      status.classList.add('error');
+      document.getElementById('start').disabled = true;
+    }
+  </script>
+  <script type="module" src="src/main.js" onerror="showLoadError()"></script>
 </body>
 </html>
