@@ -28,6 +28,18 @@
       Камера выключена.
     </p>
     <p id="hand-status" class="status" role="status" aria-live="polite"></p>
+
+    <section id="debug" class="debug" hidden>
+      <h2>Отладка</h2>
+      <table>
+        <thead>
+          <tr><th scope="col">Палец</th><th scope="col">Сгибание</th><th scope="col">Состояние</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p>Рука: <span data-debug="hand">—</span></p>
+      <p>Ладонь: <span data-debug="palm">—</span></p>
+    </section>
   </main>
 
   <script>

@@ -58,3 +58,17 @@ button:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
 
 .status { font-weight: 500; }
 .status.error { color: #b00020; }
+
+.debug {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px dashed #999;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.debug h2 { margin: 0 0 0.5rem; font-size: 1rem; }
+.debug p { margin: 0.25rem 0; }
+.debug table { border-collapse: collapse; margin-bottom: 0.5rem; }
+.debug th,
+.debug td { padding: 0.15rem 0.75rem 0.15rem 0; text-align: left; }

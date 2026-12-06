@@ -1,5 +1,7 @@
 import { startCamera, stopCamera } from './camera.js';
 import { createHandTracker, drawHand } from './hands.js';
+import { analyzeHand } from './handshape.js';
+import { initDebugPanel } from './debug.js';
 
 const video = document.getElementById('camera');
 const overlay = document.getElementById('overlay');
@@ -8,6 +10,7 @@ const startBtn = document.getElementById('start');
 const stopBtn = document.getElementById('stop');
 const statusEl = document.getElementById('status');
 const handStatusEl = document.getElementById('hand-status');
+const updateDebug = initDebugPanel(document.getElementById('debug'));
 
 const CAMERA_MESSAGES = {
   INSECURE_CONTEXT: 'Камера доступна только на localhost или по HTTPS.',
@@ -63,6 +66,7 @@ function loop(tracker, id) {
     const landmarks = result.landmarks[0];
     drawHand(ctx, landmarks);
     setHandCode(landmarks ? 'HAND_VISIBLE' : 'HAND_NOT_VISIBLE');
+    updateDebug?.(analyzeHand(result));
   }
   requestAnimationFrame(() => loop(tracker, id));
 }
