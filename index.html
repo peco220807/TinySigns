@@ -3,81 +3,98 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TinySigns — урок дактиля</title>
+  <title>TinySigns — дактиль РЖЯ</title>
   <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
+  <!-- Главная страница. Все тексты задаются из src/texts.js (HOME_TEXTS). -->
   <main>
-    <h1>TinySigns</h1>
-    <p class="note">
-      Видео обрабатывается только в вашем браузере. Оно не отправляется
-      на сервер и не сохраняется.
-    </p>
+    <header class="home-header">
+      <h1 id="greeting"></h1>
+      <form id="name-form" class="name-form" hidden>
+        <label for="name-input" id="name-label"></label>
+        <input id="name-input" type="text" autocomplete="given-name" maxlength="40" required>
+        <button id="name-save" type="submit"></button>
+      </form>
+      <p id="privacy" class="note"></p>
+      <ul id="progress" class="progress">
+        <li data-progress="letters"></li>
+        <li data-progress="words"></li>
+        <li data-progress="streak"></li>
+      </ul>
+      <p id="storage-warning" class="warning" role="status" hidden></p>
+    </header>
 
     <div class="layout">
-      <!-- Урок: выбор буквы и карточка буквы. Тексты задаются из src/texts.js. -->
-      <section id="lesson" class="lesson" aria-label="Урок">
-        <p id="lesson-message" class="note" role="status"></p>
-
-        <div id="letter-picker" class="letter-picker" role="group" hidden></div>
-
-        <article id="letter-card" class="letter-card" hidden>
-          <h2 id="letter-title" tabindex="-1"></h2>
-          <div id="reference-video" class="reference-video"></div>
-          <h3 id="description-heading"></h3>
-          <p id="letter-description"></p>
-          <p id="letter-description-source" class="note"></p>
-          <h3 id="checks-heading"></h3>
-          <ul id="letter-checks"></ul>
-        </article>
-
-        <div id="lesson-done" class="lesson-done" hidden>
-          <p id="lesson-done-text" tabindex="-1"></p>
-          <button id="restart" type="button"></button>
+      <section class="training" aria-labelledby="mode-heading">
+        <h2 id="mode-heading" class="visually-hidden"></h2>
+        <div id="mode-switch" class="mode-switch" role="group">
+          <button type="button" data-mode="letters" aria-pressed="true"></button>
+          <button type="button" data-mode="words" aria-pressed="false"></button>
         </div>
+
+        <!-- Режим «Буквы» -->
+        <div id="letters-mode">
+          <p id="letters-prompt"></p>
+          <p id="current-letter" class="big-letter"></p>
+          <p id="current-letter-hard" class="hard-note" hidden></p>
+          <div id="letter-picker" class="letter-picker" role="group"></div>
+          <p id="letters-hard-legend" class="note"></p>
+          <div class="controls">
+            <button id="next-letter" type="button"></button>
+          </div>
+        </div>
+
+        <!-- Режим «Слова» -->
+        <div id="words-mode" hidden>
+          <p id="word-prompt"></p>
+          <p id="word" class="word"></p>
+          <p id="word-progress" class="note"></p>
+          <p id="hard-legend" class="note"></p>
+          <p id="word-status" class="status" role="status" aria-live="polite"></p>
+          <div class="controls">
+            <button id="skip-word" type="button" class="secondary"></button>
+            <button id="next-word" type="button" hidden></button>
+          </div>
+        </div>
+
+        <section id="repeat" class="repeat" aria-labelledby="repeat-heading">
+          <h2 id="repeat-heading"></h2>
+          <p id="repeat-note" class="note"></p>
+          <div id="repeat-list" class="letter-picker"></div>
+          <p id="repeat-empty" class="note"></p>
+        </section>
       </section>
 
-      <section class="practice" aria-label="Камера">
+      <section id="camera-block" class="practice">
         <div class="stage">
           <video id="camera" autoplay playsinline muted></video>
           <canvas id="overlay" aria-hidden="true"></canvas>
         </div>
 
+        <div class="model-result">
+          <span id="experiment-badge" class="badge"></span>
+          <span id="model-result"></span>
+          <button id="model-info-toggle" type="button" class="info-button"
+                  aria-expanded="false" aria-controls="model-info">i</button>
+        </div>
+        <p id="model-info" class="note model-info" hidden></p>
+        <p id="reminder" class="status hint" role="status" aria-live="polite"></p>
+
         <div class="controls">
-          <button id="start" type="button">Включить камеру</button>
-          <button id="stop" type="button" disabled>Выключить камеру</button>
+          <button id="start" type="button"></button>
+          <button id="stop" type="button" disabled></button>
         </div>
-
-        <p id="status" class="status" role="status" aria-live="polite">
-          Камера выключена.
-        </p>
-        <p id="hand-status" class="status" role="status" aria-live="polite"></p>
-        <p id="lesson-success" class="success" role="status" aria-live="polite"></p>
-        <p id="scope-note" class="note"></p>
-
-        <div id="lesson-nav" class="controls" hidden>
-          <button id="skip" type="button" class="secondary"></button>
-          <button id="next" type="button" hidden></button>
-        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
       </section>
     </div>
 
-    <section id="debug" class="debug" hidden>
-      <h2>Отладка</h2>
-      <table>
-        <thead>
-          <tr><th scope="col">Палец</th><th scope="col">Сгибание</th><th scope="col">Состояние</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-      <p>Рука: <span data-debug="hand">—</span></p>
-      <p>Ладонь: <span data-debug="palm">—</span></p>
-    </section>
+    <p class="lesson-link"><a id="lesson-link" href="lesson.html"></a></p>
   </main>
 
   <script>
-    // Если модули не загрузились (сеть, сервер, старый браузер), кнопки
-    // не работают. Сообщаем об этом текстом, а не молчим.
+    // Если модули не загрузились (сеть, сервер, старый браузер), страница
+    // не работает. Сообщаем об этом текстом, а не молчим.
     function showLoadError() {
       var status = document.getElementById('status');
       status.textContent = 'Не удалось загрузить приложение. Обновите страницу ' +
@@ -87,6 +104,6 @@
       document.getElementById('start').disabled = true;
     }
   </script>
-  <script type="module" src="src/main.js" onerror="showLoadError()"></script>
+  <script type="module" src="src/home.js" onerror="showLoadError()"></script>
 </body>
 </html>

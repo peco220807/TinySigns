@@ -3,10 +3,73 @@
 // Кто проверяет:
 //   CHECK_TEXTS (формулировки «Что проверяет приложение») — носитель РЖЯ;
 //   UI_TEXTS (кнопки, сообщения, пустые состояния)         — владелец проекта.
+//   HOME_TEXTS, REMINDER_TEXTS (главная страница)          — владелец проекта.
 // Подсказки по ошибкам лежат в feedback.js и тоже проверяются носителем.
 // Описания формы руки для букв пишет носитель в самом эталоне (shapes.js).
+//
+// На главной странице нет текстов о форме букв и пальцев и нет оценок
+// правильности: это проверяет tests/texts.test.js.
 
 import { FINGERS } from './handshape.js';
+
+export const HOME_TEXTS = {
+  greeting: (name) => `Привет, ${name}!`,
+  greetingNoName: 'Привет!',
+  nameLabel: 'Как вас зовут?',
+  nameSave: 'Сохранить',
+  privacy:
+    'Видео обрабатывается только в вашем браузере. Оно не отправляется на сервер и не сохраняется. ' +
+    'Прогресс хранится только в этом браузере.',
+  progressLabel: 'Прогресс',
+  progressLetters: (n) => `Букв потренировано: ${n}`,
+  progressWords: (n) => `Слов пройдено: ${n}`,
+  progressStreak: (n) => `Дней подряд: ${n}`,
+  storageUnavailable: 'Прогресс не сохранится после закрытия страницы',
+
+  modesLabel: 'Режим',
+  modeLetters: 'Буквы',
+  modeWords: 'Слова',
+
+  lettersPrompt: 'Повторите букву перед камерой.',
+  letterPickerLabel: 'Выберите букву',
+  hardLetter: 'сложная',
+  hardLetterNote: 'Сложная буква: модель различает её хуже остальных.',
+  practicedMark: 'потренирована',
+  nextLetter: 'Следующая буква',
+
+  wordPrompt: 'Покажите слово по буквам, по порядку.',
+  wordProgress: (i, n) => `Буква ${i} из ${n}`,
+  wordLetterRecognized: (letter) => `Модель распознала: ${letter}`,
+  wordPassed: (word) => `Слово пройдено: ${word}`,
+  skipWord: 'Пропустить слово',
+  nextWord: 'Следующее слово',
+  hardLegend: 'Подчёркнуты сложные буквы.',
+
+  repeatHeading: 'Повторить',
+  repeatNote: 'Буквы, которые модель распознавала реже, и буквы, которые вы пропускали.',
+  repeatEmpty: 'Пока нечего повторять.',
+
+  cameraLabel: 'Камера',
+  cameraStart: 'Включить камеру',
+  cameraStop: 'Выключить камеру',
+  experimentBadge: 'Эксперимент',
+  modelInfoButton: 'О модели',
+  modelInfo:
+    'Модель обучена на открытом датасете Bukva. Точность для носителей РЖЯ не проверена. ' +
+    'Распознаются 25 статических букв.',
+  modelResult: (letter, percent) => `Модель считает: ${letter}, ${percent}%`,
+  modelNoResult: 'Модель считает: —',
+
+  lessonLink: 'Проверка формы руки по эталонам',
+};
+
+// Напоминания о камере и положении руки (коды — src/reminders.js).
+export const REMINDER_TEXTS = {
+  SHOW_HAND: 'Покажите руку в кадр',
+  MOVE_CLOSER: 'Приблизьте руку',
+  HOLD_STILL: 'Держите позу на секунду',
+  ADD_LIGHT: 'Включите свет спереди',
+};
 
 export const UI_TEXTS = {
   pickerLabel: 'Выберите букву',
