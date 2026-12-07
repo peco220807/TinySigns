@@ -18,3 +18,10 @@ samples/test/
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Внешние датасеты (Bukva и др.): не храним в репозитории
+data/external/
+
+# Промежуточные результаты эксперимента: признаки, модели
+experiments/output/
+__pycache__/

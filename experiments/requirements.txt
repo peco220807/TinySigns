@@ -1,0 +1,9 @@
+# Зависимости эксперимента (Python 3.11). Устанавливает пользователь:
+#   python -m pip install -r experiments/requirements.txt
+# Загрузка Bukva (experiments/bukva/) использует только стандартную библиотеку.
+# Извлечение точек (experiments/extract/) — Node.js и Google Chrome, без пакетов.
+numpy==2.3.5
+scipy==1.17.1
+scikit-learn==1.9.1
+joblib==1.6.0
+threadpoolctl==3.7.0
