@@ -137,6 +137,89 @@ button.secondary { background: #fff; color: #2457d6; box-shadow: inset 0 0 0 2px
   }
 }
 
+/* Главная страница */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.home-header h1 { margin-bottom: 0.25rem; }
+
+.name-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.name-form input { font: inherit; padding: 0.5rem; border: 2px solid #c5cbd8; border-radius: 8px; }
+
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
+.warning { padding: 0.5rem 0.75rem; border-radius: 8px; background: #fff4e5; color: #8a3c00; }
+
+.mode-switch { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.mode-switch button { background: #fff; color: #2457d6; box-shadow: inset 0 0 0 2px #2457d6; }
+.mode-switch button[aria-pressed="true"] { background: #2457d6; color: #fff; }
+
+.big-letter { margin: 0.25rem 0; font-size: 4rem; font-weight: 700; line-height: 1.1; }
+.hard-note { color: #8a3c00; font-weight: 600; }
+
+/* Сложные буквы: подчёркивание, а не только цвет. */
+.letter-button.hard,
+.word-letter.hard { text-decoration: underline 3px #d17a00; text-underline-offset: 0.2em; }
+
+.word { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; font-size: 2.5rem; font-weight: 700; }
+.word-letter { min-width: 2.5rem; padding: 0 0.25rem; text-align: center; border-radius: 8px; color: #777; }
+.word-letter[aria-current="true"] { color: #1a1a1a; box-shadow: inset 0 0 0 3px #2457d6; }
+.word-letter.done { color: #1b5e20; }
+.word-letter.done::after { content: "✓"; font-size: 1rem; vertical-align: top; }
+
+.repeat { margin-top: 1.5rem; }
+.repeat h2 { margin-bottom: 0; font-size: 1.25rem; }
+
+.model-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+/* Бейдж «Эксперимент» виден всегда: скрывать его нельзя. */
+.badge {
+  display: inline-block !important;
+  visibility: visible !important;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: #5b2a86;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.info-button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 50%;
+  font-weight: 700;
+  font-style: italic;
+}
+
+.model-info { padding: 0.5rem 0.75rem; border-left: 4px solid #5b2a86; background: #f3eef8; }
+
+.lesson-link { margin-top: 2rem; }
+
 .debug {
   margin-top: 1.5rem;
   padding: 1rem;

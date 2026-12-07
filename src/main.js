@@ -1,5 +1,7 @@
-import { startCamera, stopCamera } from './camera.js';
-import { createHandTracker, drawHand } from './hands.js';
+// Страница урока: проверка формы руки по эталонам (lesson.html).
+
+import { createCameraSession, setStatus } from './camera-session.js';
+import { drawHand } from './hands.js';
 import { analyzeHand } from './handshape.js';
 import { initDebugPanel, isDebugMode } from './debug.js';
 import { checkShape, resultKey } from './check.js';
@@ -8,36 +10,12 @@ import { SHAPES, lessonShapes } from './shapes.js';
 import { createStabilizer } from './stable.js';
 import { initLessonUI } from './lesson-ui.js';
 
-const video = document.getElementById('camera');
-const overlay = document.getElementById('overlay');
-const ctx = overlay.getContext('2d');
-const startBtn = document.getElementById('start');
-const stopBtn = document.getElementById('stop');
-const statusEl = document.getElementById('status');
 const handStatusEl = document.getElementById('hand-status');
 const updateDebug = initDebugPanel(document.getElementById('debug'));
 
-const CAMERA_MESSAGES = {
-  INSECURE_CONTEXT: 'Камера доступна только на localhost или по HTTPS.',
-  NOT_SUPPORTED: 'Этот браузер не поддерживает доступ к камере.',
-  PERMISSION_DENIED: 'Нет доступа к камере. Разрешите его в настройках браузера.',
-  NO_CAMERA: 'Камера не найдена.',
-  CAMERA_BUSY: 'Камера занята другим приложением.',
-  UNKNOWN: 'Не удалось включить камеру.',
-};
-
-let trackerPromise = null;
-let running = false;
-let loopId = 0; // номер текущего цикла: старые циклы сами завершаются
-let lastVideoTime = -1;
 let lastFeedbackKey = null;
 let reference = null; // выбранный эталон или null — тогда только «рука в кадре / не видна»
 const stabilizer = createStabilizer();
-
-function setStatus(el, text, isError = false) {
-  el.textContent = text;
-  el.classList.toggle('error', isError);
-}
 
 // Подсказка текстом. result === null — подсказки нет.
 function showFeedback(result) {
@@ -50,13 +28,6 @@ function showFeedback(result) {
     'hint',
     Boolean(result) && !['OK', 'HAND_VISIBLE'].includes(result.code),
   );
-}
-
-function clearHand() {
-  ctx.clearRect(0, 0, overlay.width, overlay.height);
-  stabilizer.reset();
-  showFeedback(null);
-  lessonUI.resetHold();
 }
 
 // Урок: в режиме отладки — все эталоны, включая тестовые; иначе — только
@@ -73,105 +44,27 @@ const lessonUI = initLessonUI({
   },
 });
 
-function loop(tracker, id) {
-  if (!running || id !== loopId) return;
-  if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
-    lastVideoTime = video.currentTime;
-    if (overlay.width !== video.videoWidth || overlay.height !== video.videoHeight) {
-      overlay.width = video.videoWidth;
-      overlay.height = video.videoHeight;
-    }
-
-    let result;
-    try {
-      result = tracker.landmarker.detectForVideo(video, performance.now());
-    } catch (err) {
-      console.error(err);
-      running = false;
-      handleDetectError(tracker);
-      return;
-    }
-
+createCameraSession({
+  video: document.getElementById('camera'),
+  overlay: document.getElementById('overlay'),
+  startBtn: document.getElementById('start'),
+  stopBtn: document.getElementById('stop'),
+  statusEl: document.getElementById('status'),
+  onFrame(result, ctx, now) {
     const shape = analyzeHand(result);
     const raw = reference
       ? checkShape(shape, reference)
       : { code: shape ? 'HAND_VISIBLE' : 'HAND_NOT_VISIBLE' };
-    const shown = stabilizer.push(resultKey(raw), raw, performance.now());
+    const shown = stabilizer.push(resultKey(raw), raw, now);
 
     drawHand(ctx, result.landmarks[0], shown);
     showFeedback(shown);
-    lessonUI.handleResult(shown, performance.now());
+    lessonUI.handleResult(shown, now);
     updateDebug?.(shape);
-  }
-  requestAnimationFrame(() => loop(tracker, id));
-}
-
-// Ошибка на GPU: один раз пересоздаём модель на CPU. Иначе сообщаем текстом.
-async function handleDetectError(tracker) {
-  clearHand();
-  tracker.landmarker.close();
-  trackerPromise = null;
-
-  if (tracker.delegate !== 'GPU') {
-    setStatus(statusEl, 'Не удалось распознать руку. Обновите страницу.', true);
-    return;
-  }
-
-  setStatus(statusEl, 'Камера включена. Переключаем распознавание на процессор…');
-  trackerPromise = createHandTracker({ forceCpu: true });
-  await runTracker();
-}
-
-// Ждёт модель и запускает цикл распознавания.
-async function runTracker() {
-  let tracker;
-  try {
-    tracker = await trackerPromise;
-  } catch (err) {
-    console.error(err);
-    trackerPromise = null; // можно попробовать снова
-    setStatus(statusEl, 'Камера включена, но модель руки не загрузилась.', true);
-    return;
-  }
-
-  if (!video.srcObject) return; // камеру выключили, пока грузилась модель
-  setStatus(statusEl, 'Камера включена.');
-  running = true;
-  lastVideoTime = -1;
-  loopId += 1;
-  loop(tracker, loopId);
-}
-
-function stopAll() {
-  running = false;
-  stopCamera(video);
-  clearHand();
-}
-
-startBtn.addEventListener('click', async () => {
-  startBtn.disabled = true;
-  setStatus(statusEl, 'Запрашиваем доступ к камере…');
-  try {
-    await startCamera(video);
-  } catch (err) {
-    console.error(err);
-    startBtn.disabled = false;
-    setStatus(statusEl, CAMERA_MESSAGES[err.code] ?? CAMERA_MESSAGES.UNKNOWN, true);
-    return;
-  }
-  stopBtn.disabled = false;
-
-  setStatus(statusEl, 'Камера включена. Загружаем модель руки…');
-  trackerPromise ??= createHandTracker();
-  await runTracker();
+  },
+  onStop() {
+    stabilizer.reset();
+    showFeedback(null);
+    lessonUI.resetHold();
+  },
 });
-
-stopBtn.addEventListener('click', () => {
-  stopAll();
-  stopBtn.disabled = true;
-  startBtn.disabled = false;
-  setStatus(statusEl, 'Камера выключена.');
-});
-
-// Освобождаем камеру при уходе со страницы.
-window.addEventListener('pagehide', stopAll);
