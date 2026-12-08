@@ -220,6 +220,9 @@ button.secondary { background: #fff; color: #2457d6; box-shadow: inset 0 0 0 2px
 @keyframes flicker { 50% { transform: scale(calc(var(--flame, 1) * 1.08)) rotate(-4deg); } }
 
 .ghost-button { background: #fff; color: var(--violet-dark); box-shadow: 0 4px 12px rgb(43 34 80 / 0.08); }
+.topbar-buttons { display: flex; align-items: center; gap: 0.5rem; }
+/* Маленькая кнопка языка рядом с «Для родителей» */
+.home .lang-toggle { min-width: 0; padding: 0.4rem 0.7rem; font-size: 0.9rem; letter-spacing: 0.04em; }
 
 .home-main { max-width: 1180px; margin: 0 auto; padding: 0.5rem 1rem 2rem; }
 

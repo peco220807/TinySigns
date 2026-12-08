@@ -38,6 +38,11 @@ export function createMascot(root, bubble, { now = () => performance.now(), setT
         if (now() >= celebrateUntil) render(base.mood, base.text);
       }, ms + 20);
     },
+    // Закончить праздник сейчас и вернуть базовую реплику (смена языка).
+    stopCelebrating() {
+      celebrateUntil = 0;
+      render(base.mood, base.text);
+    },
     get celebrating() {
       return now() < celebrateUntil;
     },

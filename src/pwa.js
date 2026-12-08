@@ -8,10 +8,23 @@ import { PWA_TEXTS as T } from './texts.js';
 const ROOT = new URL('../', import.meta.url);
 const READY_VISIBLE_MS = 5000;
 
-function show(el, text) {
+// key — ключ PWA_TEXTS или '' (скрыть). Ключ запоминается в элементе,
+// чтобы после смены языка перевести уже показанный текст (refreshPwaTexts).
+const shown = new Set();
+
+function show(el, key) {
   if (!el) return;
-  el.textContent = text;
-  el.hidden = !text;
+  el.dataset.pwaText = key;
+  el.textContent = key ? T[key] : '';
+  el.hidden = !key;
+  shown.add(el);
+}
+
+export function refreshPwaTexts() {
+  for (const el of shown) {
+    const key = el.dataset.pwaText;
+    if (key) el.textContent = T[key];
+  }
 }
 
 // statusEl     — строка «Готовим…» / «Можно заниматься без интернета»;
@@ -26,8 +39,8 @@ export function initPwa({ statusEl = null, update = null, install = null } = {})
 
   function showUpdate(worker) {
     if (!update?.bar) return;
-    update.text.textContent = T.update;
-    update.button.textContent = T.updateButton;
+    show(update.text, 'update');
+    show(update.button, 'updateButton');
     update.bar.hidden = false;
     update.button.onclick = () => {
       reloading = true;
@@ -41,15 +54,15 @@ export function initPwa({ statusEl = null, update = null, install = null } = {})
   });
 
   function track(worker) {
-    if (firstInstall) show(statusEl, T.preparing);
+    if (firstInstall) show(statusEl, 'preparing');
     worker.addEventListener('statechange', () => {
       if (worker.state === 'activated' && firstInstall) {
-        show(statusEl, T.ready);
+        show(statusEl, 'ready');
         setTimeout(() => show(statusEl, ''), READY_VISIBLE_MS);
       } else if (worker.state === 'installed' && !firstInstall) {
         showUpdate(worker);
       } else if (worker.state === 'redundant' && firstInstall) {
-        show(statusEl, T.failed);
+        show(statusEl, 'failed');
       }
     });
   }
@@ -63,7 +76,7 @@ export function initPwa({ statusEl = null, update = null, install = null } = {})
     })
     .catch((err) => {
       console.error(err);
-      if (firstInstall) show(statusEl, T.failed);
+      if (firstInstall) show(statusEl, 'failed');
     });
 }
 
@@ -79,14 +92,14 @@ function isIos() {
 function initInstall(install) {
   if (!install?.button) return;
   const { button, hint } = install;
-  button.textContent = T.installButton;
+  show(button, 'installButton');
   button.hidden = true;
 
   if (isStandalone()) {
-    show(hint, T.installed);
+    show(hint, 'installed');
     return;
   }
-  show(hint, isIos() ? T.installIos : T.installUnavailable);
+  show(hint, isIos() ? 'installIos' : 'installUnavailable');
 
   let deferred = null;
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -104,6 +117,6 @@ function initInstall(install) {
   });
   window.addEventListener('appinstalled', () => {
     button.hidden = true;
-    show(hint, T.installed);
+    show(hint, 'installed');
   });
 }

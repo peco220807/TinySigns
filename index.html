@@ -12,7 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="TinySigns">
 </head>
 <body class="home">
-  <!-- Главная страница. Все тексты задаются из src/texts.js (HOME_TEXTS). -->
+  <!-- Главная страница. Все тексты задаются из src/texts.js (HOME_TEXTS),
+       казахские — из src/texts-kk.js. -->
   <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
 
   <header class="topbar">
@@ -25,7 +26,10 @@
       <li class="chip" data-progress="words"><span class="chip-icon" aria-hidden="true">📚</span><span class="chip-value"></span></li>
       <li class="chip streak" data-progress="streak"><span class="chip-icon flame" aria-hidden="true">🔥</span><span class="chip-value"></span></li>
     </ul>
-    <button id="parents-open" type="button" class="ghost-button"></button>
+    <div class="topbar-buttons">
+      <button id="lang-toggle" type="button" class="ghost-button lang-toggle"></button>
+      <button id="parents-open" type="button" class="ghost-button"></button>
+    </div>
   </header>
 
   <main class="home-main">
@@ -222,9 +226,14 @@
     // не работает. Сообщаем об этом текстом, а не молчим.
     function showLoadError() {
       var status = document.getElementById('status');
-      status.textContent = 'Не удалось загрузить приложение. Обновите страницу ' +
-        '(Ctrl+F5). Если не помогло, запустите сервер командой ' +
-        'node scripts/serve.mjs.';
+      var kk = false;
+      try { kk = localStorage.getItem('tinysigns.lang') === '"kk"'; } catch (e) {}
+      status.textContent = kk
+        ? 'Қосымша жүктелмеді. Бетті жаңартыңыз (Ctrl+F5). Көмектеспесе, ' +
+          'серверді node scripts/serve.mjs командасымен іске қосыңыз.'
+        : 'Не удалось загрузить приложение. Обновите страницу ' +
+          '(Ctrl+F5). Если не помогло, запустите сервер командой ' +
+          'node scripts/serve.mjs.';
       status.classList.add('error');
       document.getElementById('start').disabled = true;
     }

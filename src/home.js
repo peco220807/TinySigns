@@ -1,6 +1,7 @@
 // Главная страница: приветствие, прогресс, вкладки «Буквы», «Слова по
 // буквам», «Слова» (анонс) и «Видеоуроки» (анонс), камера с результатом модели в реальном времени, персонаж — кот Тони, альбом
-// наклеек, блок «Повторить» и зона «Для родителей».
+// наклеек, блок «Повторить» и зона «Для родителей». Язык — русский или
+// казахский, кнопка рядом с «Для родителей» (src/i18n.js).
 // Приложение не оценивает правильность жеста: страница показывает только,
 // что считает модель, и напоминания о камере и положении руки. Наклейка —
 // когда модель распознала нужную букву.
@@ -20,7 +21,9 @@ import { STATIC_LETTERS, isHardLetter, isValidWord } from './letters.js';
 import { WORDS } from './words.js';
 import { HOME_TEXTS as T, PWA_TEXTS, REMINDER_TEXTS, SIGNS_TEXTS } from './texts.js';
 import { createSignsTab } from './signs-tab.js';
-import { initPwa } from './pwa.js';
+import { initPwa, refreshPwaTexts } from './pwa.js';
+import { currentLang, loadLang, onLangChange, otherLang, setLang } from './i18n.js';
+import { LANG_BUTTON } from './texts-kk.js';
 import {
   HAND_LOST_GRACE_MS,
   MODEL_MIN_CONFIDENCE,
@@ -53,6 +56,7 @@ function burstAt(el, count) {
 
 const storage = createStorage(undefined, { onFallback: showStorageWarning });
 const progress = createProgress(storage);
+loadLang(storage); // до первой отрисовки текстов
 
 function showStorageWarning() {
   $('storage-warning').textContent = T.storageUnavailable;
@@ -199,7 +203,6 @@ function renderSticker(b, letter) {
 }
 
 const album = $('letter-picker');
-album.setAttribute('aria-label', T.letterPickerLabel);
 for (const letter of STATIC_LETTERS) album.append(stickerCell(letter, () => selectLetter(letter)));
 
 function renderLetters() {
@@ -258,11 +261,19 @@ function renderWord() {
   $('skip-word').hidden = done;
 }
 
+// Строка под словом хранится как функция, чтобы после смены языка
+// перевести уже показанный текст.
+let wordStatus = null;
+function showWordStatus(text) {
+  wordStatus = text;
+  setStatus($('word-status'), text ? text() : '');
+}
+
 function selectWord(index) {
   state.mode = 'words';
   state.wordIndex = (index + words.length) % words.length;
   state.wordPos = 0;
-  setStatus($('word-status'), '');
+  showWordStatus(null);
   renderMode();
   startVisit();
 }
@@ -280,11 +291,11 @@ function advanceWord(letter) {
   if (state.wordPos >= word.length) {
     progress.markWordPassed(word);
     renderProgress();
-    setStatus($('word-status'), T.wordPassed(word));
+    showWordStatus(() => T.wordPassed(word));
     mascot.celebrate(T.cheerWord(word), 2500);
     burstAt($('word'), 140);
   } else {
-    setStatus($('word-status'), T.wordLetterRecognized(letter));
+    showWordStatus(() => T.wordLetterRecognized(letter));
     mascot.celebrate(T.cheerModelSaw(letter), 1200);
   }
   startVisit();
@@ -587,6 +598,41 @@ $('reset-progress').addEventListener('click', () => {
   parents.close();
 });
 
+// --- Язык: РУС / ҚАЗ ---------------------------------------------------------
+
+function renderLangButton() {
+  const lang = currentLang();
+  const b = LANG_BUTTON[lang];
+  document.documentElement.lang = lang;
+  $('lang-toggle').textContent = b.text;
+  $('lang-toggle').title = b.title;
+  $('lang-toggle').setAttribute('aria-label', b.title);
+  $('lang-toggle').lang = otherLang(lang);
+}
+
+$('lang-toggle').addEventListener('click', () => setLang(otherLang(), storage));
+
+onLangChange(() => {
+  renderLangButton();
+  fillStaticTexts();
+  renderVideoList();
+  renderGreeting();
+  renderProgress();
+  renderMode();
+  renderRepeat();
+  renderLetters(); // скрытые вкладки тоже: их тексты не должны остаться на прошлом языке
+  renderWord();
+  signsTab.relabel();
+  camera?.refreshStatus();
+  showWordStatus(wordStatus);
+  mascot.stopCelebrating(); // реплика праздника была на прошлом языке
+  refreshPwaTexts();
+  if (!$('storage-warning').hidden) showStorageWarning();
+  if (!cameraOn) mascot.setBase('idle', T.mascotStart);
+  lastResultAt = -Infinity; // строка результата обновится со следующим кадром
+  if (!cameraOn) $('model-result').textContent = '';
+});
+
 // --- Начальная отрисовка ----------------------------------------------------
 
 function fillStaticTexts() {
@@ -616,6 +662,7 @@ function fillStaticTexts() {
   set('debug-top-label', T.debugTop);
   set('debug-swap-label', T.debugSwap);
   set('letters-prompt', T.lettersPrompt);
+  $('letter-picker').setAttribute('aria-label', T.letterPickerLabel);
   set('next-letter-text', T.nextLetter);
   $('next-letter').title = T.nextLetter;
   set('album-heading', T.albumHeading);
@@ -637,7 +684,6 @@ function fillStaticTexts() {
   $('mascot').setAttribute('aria-label', T.mascotName);
   set('start', T.cameraStart);
   set('stop', T.cameraStop);
-  set('status', CAMERA_MESSAGES.off);
   set('lesson-link', T.lessonLink);
   set('parents-heading', T.parentsHeading);
   set('parents-progress-heading', T.parentsProgressHeading);
@@ -664,7 +710,9 @@ $('debug-swap').addEventListener('change', (e) => {
   lastPrediction = null;
 });
 
+renderLangButton();
 fillStaticTexts();
+$('status').textContent = CAMERA_MESSAGES.off;
 renderVideoList();
 renderGreeting();
 renderProgress();

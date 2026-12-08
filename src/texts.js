@@ -3,7 +3,8 @@
 // Кто проверяет:
 //   CHECK_TEXTS (формулировки «Что проверяет приложение») — носитель РЖЯ;
 //   UI_TEXTS (кнопки, сообщения, пустые состояния)         — владелец проекта.
-//   HOME_TEXTS, REMINDER_TEXTS (главная страница)          — владелец проекта.
+//   HOME_TEXTS, REMINDER_TEXTS (главная страница)          — владелец проекта;
+//   казахские версии (src/texts-kk.js) — носитель казахского языка.
 // Подсказки по ошибкам лежат в feedback.js и тоже проверяются носителем.
 // Описания формы руки для букв пишет носитель в самом эталоне (shapes.js).
 //
@@ -11,8 +12,15 @@
 // правильности: это проверяет tests/texts.test.js.
 
 import { FINGERS } from './handshape.js';
+import {
+  CAMERA_TEXTS_KK,
+  HOME_TEXTS_KK,
+  PWA_TEXTS_KK,
+  REMINDER_TEXTS_KK,
+  SIGNS_TEXTS_KK,
+} from './texts-kk.js';
 
-export const HOME_TEXTS = {
+const HOME_TEXTS_RU = {
   appName: 'TinySigns',
   greeting: (name) => `Привет, ${name}!`,
   greetingNoName: 'Привет!',
@@ -117,7 +125,7 @@ export const HOME_TEXTS = {
 // Вкладка «Слова»: жесты целых слов (src/word-model.js, src/sign-recorder.js).
 // Для ребёнка — на «ты». Название жеста всегда в кавычках «…»: это слово,
 // а не оценка (среди жестов есть «верно»). Названия — в src/signs.js.
-export const SIGNS_TEXTS = {
+const SIGNS_TEXTS_RU = {
   heading: 'Жесты целых слов',
   note: 'Выбери слово, посмотри жест и покажи его в камеру. Модель сравнит твой жест с записями, одобренными носителем РЖЯ.',
   pickerLabel: 'Выбор жеста',
@@ -150,7 +158,7 @@ export const SIGNS_TEXTS = {
 };
 
 // Работа без интернета и установка (src/pwa.js). Окно «Для родителей» — на «вы».
-export const PWA_TEXTS = {
+const PWA_TEXTS_RU = {
   preparing: 'Готовим приложение к работе без интернета…',
   ready: 'Можно заниматься без интернета',
   failed: 'Без интернета приложение пока не работает: не все файлы загрузились. Обновите страницу.',
@@ -167,12 +175,65 @@ export const PWA_TEXTS = {
 };
 
 // Напоминания о камере и положении руки (коды — src/reminders.js).
-export const REMINDER_TEXTS = {
+const REMINDER_TEXTS_RU = {
   SHOW_HAND: 'Покажи руку в кадр',
   MOVE_CLOSER: 'Приблизь руку',
   HOLD_STILL: 'Держи позу секунду',
   ADD_LIGHT: 'Включи свет спереди',
 };
+
+// Сообщения о камере (src/camera-session.js). Общие для главной и урока.
+const CAMERA_TEXTS_RU = {
+  INSECURE_CONTEXT: 'Камера доступна только на localhost или по HTTPS.',
+  NOT_SUPPORTED: 'Этот браузер не поддерживает доступ к камере.',
+  PERMISSION_DENIED: 'Нет доступа к камере. Разрешите его в настройках браузера.',
+  NO_CAMERA: 'Камера не найдена.',
+  CAMERA_BUSY: 'Камера занята другим приложением.',
+  UNKNOWN: 'Не удалось включить камеру.',
+  requesting: 'Запрашиваем доступ к камере…',
+  loadingModel: 'Камера включена. Загружаем модель руки…',
+  on: 'Камера включена.',
+  off: 'Камера выключена.',
+  switchingToCpu: 'Камера включена. Переключаем распознавание на процессор…',
+  modelFailed: 'Камера включена, но модель руки не загрузилась.',
+  detectFailed: 'Не удалось распознать руку. Обновите страницу.',
+};
+
+// Языки главной страницы: русский и казахский (src/texts-kk.js).
+// Наборы ниже — «живые»: модули читают из них при каждом показе текста,
+// а applyTexts(lang) подменяет их содержимое при смене языка (src/i18n.js).
+// Урок (lesson.html) — только на русском: его тексты проверены носителем РЖЯ.
+export const TEXT_SETS = {
+  ru: {
+    home: HOME_TEXTS_RU,
+    signs: SIGNS_TEXTS_RU,
+    pwa: PWA_TEXTS_RU,
+    reminders: REMINDER_TEXTS_RU,
+    camera: CAMERA_TEXTS_RU,
+  },
+  kk: {
+    home: HOME_TEXTS_KK,
+    signs: SIGNS_TEXTS_KK,
+    pwa: PWA_TEXTS_KK,
+    reminders: REMINDER_TEXTS_KK,
+    camera: CAMERA_TEXTS_KK,
+  },
+};
+
+export const HOME_TEXTS = { ...HOME_TEXTS_RU };
+export const SIGNS_TEXTS = { ...SIGNS_TEXTS_RU };
+export const PWA_TEXTS = { ...PWA_TEXTS_RU };
+export const REMINDER_TEXTS = { ...REMINDER_TEXTS_RU };
+export const CAMERA_TEXTS = { ...CAMERA_TEXTS_RU };
+
+export function applyTexts(lang) {
+  const set = TEXT_SETS[lang] ?? TEXT_SETS.ru;
+  Object.assign(HOME_TEXTS, set.home);
+  Object.assign(SIGNS_TEXTS, set.signs);
+  Object.assign(PWA_TEXTS, set.pwa);
+  Object.assign(REMINDER_TEXTS, set.reminders);
+  Object.assign(CAMERA_TEXTS, set.camera);
+}
 
 export const UI_TEXTS = {
   pickerLabel: 'Выберите букву',

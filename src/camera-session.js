@@ -6,27 +6,16 @@
 //     MediaPipe Hand Landmarker (landmarks, worldLandmarks, handedness),
 //     ctx — 2D-контекст разметки поверх видео, now — performance.now();
 //   onStop() — камера выключена или распознавание остановлено: очистить вывод.
-// Возвращает { stop, setNumHands(n) }: setNumHands — сколько рук искать
-// (1 — буквы, 2 — жесты слов), меняется без перезапуска камеры.
+// Возвращает { stop, setNumHands(n), refreshStatus() }: setNumHands — сколько
+// рук искать (1 — буквы, 2 — жесты слов), меняется без перезапуска камеры;
+// refreshStatus — заново вывести текущее сообщение (после смены языка).
 
 import { startCamera, stopCamera } from './camera.js';
 import { createHandTracker } from './hands.js';
+import { CAMERA_TEXTS } from './texts.js';
 
-export const CAMERA_MESSAGES = {
-  INSECURE_CONTEXT: 'Камера доступна только на localhost или по HTTPS.',
-  NOT_SUPPORTED: 'Этот браузер не поддерживает доступ к камере.',
-  PERMISSION_DENIED: 'Нет доступа к камере. Разрешите его в настройках браузера.',
-  NO_CAMERA: 'Камера не найдена.',
-  CAMERA_BUSY: 'Камера занята другим приложением.',
-  UNKNOWN: 'Не удалось включить камеру.',
-  requesting: 'Запрашиваем доступ к камере…',
-  loadingModel: 'Камера включена. Загружаем модель руки…',
-  on: 'Камера включена.',
-  off: 'Камера выключена.',
-  switchingToCpu: 'Камера включена. Переключаем распознавание на процессор…',
-  modelFailed: 'Камера включена, но модель руки не загрузилась.',
-  detectFailed: 'Не удалось распознать руку. Обновите страницу.',
-};
+// Тексты — в texts.js (CAMERA_TEXTS): меняются вместе с языком страницы.
+export { CAMERA_TEXTS as CAMERA_MESSAGES };
 
 export function setStatus(el, text, isError = false) {
   el.textContent = text;
@@ -40,6 +29,12 @@ export function createCameraSession({ video, overlay, startBtn, stopBtn, statusE
   let loopId = 0; // номер текущего цикла: старые циклы сами завершаются
   let lastVideoTime = -1;
   let numHands = 1;
+  let lastStatus = ['off', false];
+
+  function say(key, isError = false) {
+    lastStatus = [key, isError];
+    setStatus(statusEl, CAMERA_TEXTS[key] ?? CAMERA_TEXTS.UNKNOWN, isError);
+  }
 
   function clear() {
     ctx.clearRect(0, 0, overlay.width, overlay.height);
@@ -76,11 +71,11 @@ export function createCameraSession({ video, overlay, startBtn, stopBtn, statusE
     trackerPromise = null;
 
     if (tracker.delegate !== 'GPU') {
-      setStatus(statusEl, CAMERA_MESSAGES.detectFailed, true);
+      say('detectFailed', true);
       return;
     }
 
-    setStatus(statusEl, CAMERA_MESSAGES.switchingToCpu);
+    say('switchingToCpu');
     trackerPromise = createHandTracker({ forceCpu: true, numHands });
     await runTracker();
   }
@@ -93,12 +88,12 @@ export function createCameraSession({ video, overlay, startBtn, stopBtn, statusE
     } catch (err) {
       console.error(err);
       trackerPromise = null; // можно попробовать снова
-      setStatus(statusEl, CAMERA_MESSAGES.modelFailed, true);
+      say('modelFailed', true);
       return;
     }
 
     if (!video.srcObject) return; // камеру выключили, пока грузилась модель
-    setStatus(statusEl, CAMERA_MESSAGES.on);
+    say('on');
     running = true;
     lastVideoTime = -1;
     loopId += 1;
@@ -113,18 +108,18 @@ export function createCameraSession({ video, overlay, startBtn, stopBtn, statusE
 
   startBtn.addEventListener('click', async () => {
     startBtn.disabled = true;
-    setStatus(statusEl, CAMERA_MESSAGES.requesting);
+    say('requesting');
     try {
       await startCamera(video);
     } catch (err) {
       console.error(err);
       startBtn.disabled = false;
-      setStatus(statusEl, CAMERA_MESSAGES[err.code] ?? CAMERA_MESSAGES.UNKNOWN, true);
+      say(err.code in CAMERA_TEXTS ? err.code : 'UNKNOWN', true);
       return;
     }
     stopBtn.disabled = false;
 
-    setStatus(statusEl, CAMERA_MESSAGES.loadingModel);
+    say('loadingModel');
     trackerPromise ??= createHandTracker({ numHands });
     await runTracker();
   });
@@ -133,7 +128,7 @@ export function createCameraSession({ video, overlay, startBtn, stopBtn, statusE
     stopAll();
     stopBtn.disabled = true;
     startBtn.disabled = false;
-    setStatus(statusEl, CAMERA_MESSAGES.off);
+    say('off');
   });
 
   // Освобождаем камеру при уходе со страницы.
@@ -151,5 +146,5 @@ export function createCameraSession({ video, overlay, startBtn, stopBtn, statusE
     }
   }
 
-  return { stop: stopAll, setNumHands };
+  return { stop: stopAll, setNumHands, refreshStatus: () => say(...lastStatus) };
 }
