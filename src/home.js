@@ -18,7 +18,8 @@ import { baseMood, createMascot } from './mascot.js';
 import { createConfetti } from './confetti.js';
 import { STATIC_LETTERS, isHardLetter, isValidWord } from './letters.js';
 import { WORDS } from './words.js';
-import { HOME_TEXTS as T, REMINDER_TEXTS } from './texts.js';
+import { HOME_TEXTS as T, PWA_TEXTS, REMINDER_TEXTS } from './texts.js';
+import { initPwa } from './pwa.js';
 import {
   HAND_LOST_GRACE_MS,
   MODEL_MIN_CONFIDENCE,
@@ -586,6 +587,8 @@ function fillStaticTexts() {
   set('parents-model-info', T.modelInfo);
   set('parents-privacy-heading', T.parentsPrivacyHeading);
   set('privacy', T.privacy);
+  set('install-heading', PWA_TEXTS.installHeading);
+  set('install-text', PWA_TEXTS.installText);
   set('reset-progress', T.resetProgress);
   set('parents-close', T.close);
 }
@@ -611,6 +614,11 @@ renderRepeat();
 mascot.setBase('idle', T.mascotStart);
 startVisit();
 initRecognizer();
+initPwa({
+  statusEl: $('offline-status'),
+  update: { bar: $('update-bar'), text: $('update-text'), button: $('update-button') },
+  install: { button: $('install-app'), hint: $('install-hint') },
+});
 
 createCameraSession({
   video,
