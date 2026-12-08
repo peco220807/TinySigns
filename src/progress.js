@@ -105,16 +105,16 @@ export function createProgress(storage, { today = () => localDay() } = {}) {
     isWordPassed(word) {
       return data.words.includes(word);
     },
-    // Буквы для блока «Повторить»: модель распознавала их реже, чем ученик
-    // их открывал, или ученик их пропускал. Сначала — с наибольшим числом
-    // таких визитов.
+    // Буквы для блока «Повторить»: модель чаще не распознавала их, чем
+    // распознавала (пропуск тоже считается нераспознанным визитом). Сначала —
+    // с наибольшим перевесом.
     repeatList(limit = 8) {
       return Object.entries(data.stats)
         .map(([letter, s]) => ({
           letter,
           missed: s.visits - s.recognized,
           skipped: s.skipped,
-          score: s.visits - s.recognized + s.skipped,
+          score: s.visits - 2 * s.recognized,
         }))
         .filter((x) => x.score > 0)
         .sort((a, b) => b.score - a.score || a.letter.localeCompare(b.letter, 'ru'))
