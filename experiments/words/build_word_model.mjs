@@ -10,6 +10,9 @@
 // 2. Порог «модель не узнала жест» и «температура» уверенности — по этой проверке.
 // 3. Итоговый файл public/models/word-model.json — образцы из всех дублей.
 //
+// 4. Анимация «Посмотреть жест» — public/models/word-demo.json: точки рук
+//    первого дубля каждого слова (без видео и лица).
+//
 // Результат проверки: experiments/results/words_metrics.md.
 // Это проверка на том же человеке и той же камере: на других людях модель
 // не проверялась, точность для них будет ниже.
@@ -25,11 +28,15 @@ import {
   validateWordModel,
 } from '../../src/word-model.js';
 import { localDay } from '../../src/progress.js';
+import { demoFrames, validateWordDemo } from '../../src/sign-demo.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const IN = path.join(ROOT, 'experiments/output/landmarks_samples-words.jsonl');
 const OUT_MODEL = path.join(ROOT, 'public/models/word-model.json');
 const OUT_METRICS = path.join(ROOT, 'experiments/results/words_metrics.md');
+const OUT_DEMO = path.join(ROOT, 'public/models/word-demo.json');
+const DEMO_TAKE = 1; // какой дубль показывать в анимации
+const DEMO_FPS = 15; // как при извлечении (extract_landmarks.mjs, samples-words)
 
 // Запас порога «не узнала»: во столько раз дальше самого далёкого верного
 // ответа в проверке. Температура уверенности — доля медианы верных расстояний.
@@ -46,6 +53,7 @@ function loadRecords() {
     id: r.id,
     word: r.label,
     take: r.take,
+    demo: { aspect: Math.round((r.width / r.height) * 1e4) / 1e4, frames: demoFrames(r.frames) },
     seq: sequenceFeatures(r.frames.map((f) => ({ ...f, width: r.width, height: r.height }))),
   }));
 }
@@ -159,3 +167,14 @@ validateWordModel(file);
 writeFileSync(OUT_MODEL, JSON.stringify(file));
 console.log(`\nМодель: ${OUT_MODEL} (${(JSON.stringify(file).length / 1024).toFixed(0)} КБ)`);
 console.log(`Проверка: ${OUT_METRICS}`);
+
+const demo = {
+  format: 'tinysigns-word-demo/1',
+  created: localDay(),
+  fps: DEMO_FPS,
+  source: file.source,
+  words: Object.fromEntries(records.filter((r) => r.take === DEMO_TAKE).map((r) => [r.word, r.demo])),
+};
+validateWordDemo(demo);
+writeFileSync(OUT_DEMO, JSON.stringify(demo));
+console.log(`Анимация: ${OUT_DEMO} (${(JSON.stringify(demo).length / 1024).toFixed(0)} КБ, слов: ${Object.keys(demo.words).length})`);
