@@ -3,6 +3,7 @@
 // Режим IMAGE: каждый кадр обрабатывается независимо, без слежения между кадрами.
 
 import {
+  FaceDetector,
   FilesetResolver,
   HandLandmarker,
 } from '../../public/vendor/mediapipe/vision_bundle.js';
@@ -18,6 +19,35 @@ const landmarker = await HandLandmarker.createFromOptions(fileset, {
   runningMode: 'IMAGE',
   numHands: 1, // как в приложении
 });
+
+// Положение головы для анимации жестов слов («Тони показывает жест»):
+// только рамка лица и 6 опорных точек, без изображения. Модель
+// experiments/extract/models/blaze_face_short_range.tflite — только здесь,
+// в приложение она не попадает.
+let faces = null;
+async function faceDetector() {
+  faces ??= await FaceDetector.createFromOptions(fileset, {
+    baseOptions: {
+      modelAssetPath: new URL('./models/blaze_face_short_range.tflite', import.meta.url).href,
+      delegate: 'CPU',
+    },
+    runningMode: 'IMAGE',
+  });
+  return faces;
+}
+
+function detectFace(detector, video) {
+  const d = detector.detect(video).detections?.[0];
+  if (!d) return null;
+  const W = video.videoWidth;
+  const H = video.videoHeight;
+  const b = d.boundingBox;
+  return {
+    box: [round(b.originX / W), round(b.originY / H), round(b.width / W), round(b.height / H)],
+    points: (d.keypoints ?? []).map((p) => [round(p.x), round(p.y)]),
+    score: round(d.categories?.[0]?.score ?? 0),
+  };
+}
 
 // Для жестов слов — обе руки. Создаётся при первом запросе.
 let twoHands = null;
@@ -106,7 +136,8 @@ function once(target, event) {
 // crops: true — если во всём кадре руки нет, искать во фрагментах.
 // fps — вместо frames: столько кадров в секунду (для жестов слов).
 // hands: 2 — обе руки; в кадре вместо hand — массив hands.
-window.extractVideo = async (url, { frames = 8, from = 0.15, to = 0.85, crops = false, fps = 0, hands = 1 } = {}) => {
+// face: true — ещё и положение головы (detectFace) в каждом кадре.
+window.extractVideo = async (url, { frames = 8, from = 0.15, to = 0.85, crops = false, fps = 0, hands = 1, face = false } = {}) => {
   const video = document.createElement('video');
   video.muted = true;
   video.preload = 'auto';
@@ -116,6 +147,7 @@ window.extractVideo = async (url, { frames = 8, from = 0.15, to = 0.85, crops = 
   const duration = video.duration;
   if (fps) frames = Math.max(1, Math.round(duration * (to - from) * fps));
   const detector = hands === 2 ? await twoHandLandmarker() : landmarker;
+  const faceDet = face ? await faceDetector() : null;
   const out = [];
   for (let i = 0; i < frames; i++) {
     const t = duration * (from + ((to - from) * (i + 0.5)) / frames);
@@ -131,6 +163,7 @@ window.extractVideo = async (url, { frames = 8, from = 0.15, to = 0.85, crops = 
           world: pack(r.worldLandmarks[k]),
           image: pack(points),
         })),
+        ...(faceDet ? { face: detectFace(faceDet, video) } : {}),
       });
       continue;
     }

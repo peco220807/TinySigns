@@ -1,3 +1,4 @@
 # Бинарные файлы: без преобразования окончаний строк
 *.wasm binary
 *.task binary
+*.tflite binary
