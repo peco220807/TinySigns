@@ -6,7 +6,7 @@
 
 import { classifySequence, frameFromResult, loadWordModel, sequenceFeatures } from './word-model.js';
 import { createSignRecorder } from './sign-recorder.js';
-import { loadWordDemo, playSignDemo } from './sign-demo.js';
+import { SLOW_SPEED, loadWordDemo, playSignDemo } from './sign-demo.js';
 import { signLabel, sortSigns } from './signs.js';
 import { SIGNS_TEXTS as S } from './texts.js';
 import { SIGN_COUNTDOWN_MS, SIGN_MIN_HAND_FRAMES, SIGN_RECORD_MS } from './config.js';
@@ -21,6 +21,7 @@ export function createSignsTab({ $, progress, mascot, burstAt, isCameraOn, onPro
   let words = [];
   let index = 0;
   let player = null;
+  let slow = false; // «Медленно»: запоминается, пока открыта страница
   let lastResult = null;
   const recorder = createSignRecorder({ countdownMs: SIGN_COUNTDOWN_MS, recordMs: SIGN_RECORD_MS });
   const stickerFor = (word) => STICKERS[Math.max(0, words.indexOf(word)) % STICKERS.length];
@@ -118,12 +119,19 @@ export function createSignsTab({ $, progress, mascot, burstAt, isCameraOn, onPro
       return;
     }
     $('sign-demo-box').hidden = false;
-    player = playSignDemo($('sign-demo'), entry, demo.fps);
+    player = playSignDemo($('sign-demo'), entry, demo.fps, { speed: slow ? SLOW_SPEED : 1 });
     $('sign-watch').textContent = S.watchHide;
     $('sign-watch').setAttribute('aria-expanded', 'true');
   }
 
   $('sign-watch').addEventListener('click', () => (player ? hideDemo() : showDemo()));
+
+  $('sign-slow').textContent = S.slow;
+  $('sign-slow').addEventListener('click', () => {
+    slow = !slow;
+    $('sign-slow').setAttribute('aria-pressed', String(slow));
+    player?.setSpeed(slow ? SLOW_SPEED : 1);
+  });
 
   // --- «Покажи жест»: отсчёт, запись, ответ модели ---------------------------
   $('sign-record').addEventListener('click', () => {
