@@ -23,7 +23,7 @@ test('тексты главной: нет описаний формы руки �
 });
 
 test('тексты главной: результат модели и сведения о модели', () => {
-  assert.equal(HOME_TEXTS.modelResult('М', 62), 'Модель считает: М, 62%');
+  assert.equal(HOME_TEXTS.modelResult('М', 62), 'Тони считает: М, 62%');
   assert.match(HOME_TEXTS.modelInfo, /Bukva.*не проверена.*25 статических букв/s);
   assert.equal(HOME_TEXTS.experimentBadge, 'Эксперимент');
 });
@@ -65,7 +65,7 @@ test('shapeLabel: буква или название тестовой формы
 });
 
 test('вкладка «Слова»: название жеста всегда в кавычках — это слово, а не оценка', () => {
-  assert.equal(SIGNS_TEXTS.result('верно', 71), 'Модель считает: «верно», 71%');
+  assert.equal(SIGNS_TEXTS.result('верно', 71), 'Тони считает: «верно», 71%');
   assert.equal(SIGNS_TEXTS.current('верно'), 'Слово: «верно»');
   assert.equal(SIGNS_TEXTS.cheerNew('верно'), 'Новая наклейка: «верно»!');
   assert.equal(SIGNS_TEXTS.cheerSaw('верно'), 'Модель узнала: «верно»!');

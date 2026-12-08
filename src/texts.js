@@ -16,7 +16,7 @@ export const HOME_TEXTS = {
   appName: 'TinySigns',
   greeting: (name) => `Привет, ${name}!`,
   greetingNoName: 'Привет!',
-  tagline: 'Учим дактильную азбуку вместе с Тинкой',
+  tagline: 'Учим дактильную азбуку вместе с Тони',
   nameLabel: 'Как тебя зовут?',
   nameSave: 'Готово',
   privacy:
@@ -75,8 +75,8 @@ export const HOME_TEXTS = {
   modelInfo:
     'Модель обучена на открытом датасете Bukva. Точность для носителей РЖЯ не проверена. ' +
     'Распознаются 25 статических букв.',
-  modelResult: (letter, percent) => `Модель считает: ${letter}, ${percent}%`,
-  modelNoResult: 'Модель считает: —',
+  modelResult: (letter, percent) => `Тони считает: ${letter}, ${percent}%`,
+  modelNoResult: 'Тони считает: —',
   modelLoading: 'Модель букв загружается…',
   modelFailed: 'Модель букв не загрузилась. Обнови страницу.',
   confidenceLabel: 'Уверенность модели',
@@ -90,8 +90,8 @@ export const HOME_TEXTS = {
   debugSwap: 'Поменять метки «левая / правая» (проверка зеркалирования)',
 
   // Тексты для ребёнка — на «ты»; окно «Для родителей» — на «вы».
-  // Реплики персонажа Тинки: только о камере, старании и о том, что увидела модель.
-  mascotName: 'Тинка',
+  // Реплики персонажа — кота Тони: только о камере, старании и о том, что увидела модель.
+  mascotName: 'Тони',
   mascotStart: 'Включи камеру — и начнём!',
   mascotWatching: 'Смотрю!',
   cheerSticker: (letter) => `Новая наклейка: ${letter}!`,
@@ -103,7 +103,7 @@ export const HOME_TEXTS = {
   parentsProgressHeading: 'Прогресс',
   parentsModelHeading: 'О модели',
   parentsModelText:
-    'Ответ «Модель считает» — это предположение компьютерной модели, а не оценка жеста. ' +
+    'Ответ «Тони считает» — это предположение компьютерной модели, а не оценка жеста. ' +
     'Модель распознаёт 25 статических букв; буквы Д, Ё, З, Й, Ц, Щ, Ъ, Ь показываются движением ' +
     'и в тренировке не используются. Наклейка появляется, когда модель распознала букву.',
   parentsPrivacyHeading: 'Приватность',
@@ -131,7 +131,7 @@ export const SIGNS_TEXTS = {
   ready: 'Приготовься!',
   recording: 'Показывай!',
   thinking: 'Модель сравнивает…',
-  result: (label, percent) => `Модель считает: «${label}», ${percent}%`,
+  result: (label, percent) => `Тони считает: «${label}», ${percent}%`,
   notRecognized: 'Модель не узнала жест',
   noHands: 'Покажи руки в кадр',
   again: 'Давай ещё раз!',

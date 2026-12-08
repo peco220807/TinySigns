@@ -334,7 +334,7 @@ button.secondary { background: #fff; color: #2457d6; box-shadow: inset 0 0 0 2px
 .home button:disabled { background: #cfc8ea; box-shadow: none; color: #fff; }
 .home button.secondary:disabled { background: #fff; color: #b5add6; box-shadow: inset 0 0 0 3px #e2dcff; }
 
-/* Персонаж Тинка */
+/* Персонаж — кот Тони */
 .mascot { display: flex; align-items: flex-end; gap: 0.5rem; margin-top: 0.75rem; }
 .mascot-figure { flex: none; width: 8.5rem; height: 8.5rem; overflow: visible; }
 .mascot-skin { fill: #8f73ff; }
