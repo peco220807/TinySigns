@@ -13,10 +13,12 @@
 import { FINGERS } from './handshape.js';
 
 export const HOME_TEXTS = {
+  appName: 'TinySigns',
   greeting: (name) => `Привет, ${name}!`,
   greetingNoName: 'Привет!',
-  nameLabel: 'Как вас зовут?',
-  nameSave: 'Сохранить',
+  tagline: 'Учим дактильную азбуку вместе с Тинкой',
+  nameLabel: 'Как тебя зовут?',
+  nameSave: 'Готово',
   privacy:
     'Видео обрабатывается только в вашем браузере. Оно не отправляется на сервер и не сохраняется. ' +
     'Прогресс хранится только в этом браузере.',
@@ -30,28 +32,34 @@ export const HOME_TEXTS = {
   modeLetters: 'Буквы',
   modeWords: 'Слова',
 
-  lettersPrompt: 'Повторите букву перед камерой.',
-  letterPickerLabel: 'Выберите букву',
+  lettersPrompt: 'Повтори букву перед камерой.',
+  letterPickerLabel: 'Выбери букву',
   hardLetter: 'сложная',
   hardLetterNote: 'Сложная буква: модель различает её хуже остальных.',
-  practicedMark: 'потренирована',
+  practicedMark: 'есть наклейка',
   nextLetter: 'Следующая буква',
 
-  wordPrompt: 'Покажите слово по буквам, по порядку.',
+  albumHeading: 'Альбом наклеек',
+  albumNote: (seconds) =>
+    `Наклейка появляется, когда рука в кадре ${seconds} с на букве. Нажми на ячейку, чтобы выбрать букву.`,
+  albumCount: (n, total) => `${n} из ${total}`,
+  hardLegend: '★ — сложная буква: модель различает её хуже остальных.',
+
+  wordPrompt: 'Покажи слово по буквам, по порядку.',
   wordProgress: (i, n) => `Буква ${i} из ${n}`,
   wordLetterRecognized: (letter) => `Модель распознала: ${letter}`,
   wordPassed: (word) => `Слово пройдено: ${word}`,
   skipWord: 'Пропустить слово',
   nextWord: 'Следующее слово',
-  hardLegend: 'Подчёркнуты сложные буквы.',
 
   repeatHeading: 'Повторить',
-  repeatNote: 'Буквы, которые модель распознавала реже, и буквы, которые вы пропускали.',
+  repeatNote: 'Буквы, которые модель распознавала реже, и пропущенные буквы.',
   repeatEmpty: 'Пока нечего повторять.',
 
   cameraLabel: 'Камера',
   cameraStart: 'Включить камеру',
   cameraStop: 'Выключить камеру',
+  holdLabel: 'Держим позу',
   experimentBadge: 'Эксперимент',
   modelInfoButton: 'О модели',
   modelInfo:
@@ -60,17 +68,40 @@ export const HOME_TEXTS = {
   modelResult: (letter, percent) => `Модель считает: ${letter}, ${percent}%`,
   modelNoResult: 'Модель считает: —',
   modelLoading: 'Модель букв загружается…',
-  modelFailed: 'Модель букв не загрузилась. Обновите страницу.',
+  modelFailed: 'Модель букв не загрузилась. Обнови страницу.',
+  confidenceLabel: 'Уверенность модели',
+
+  // Тексты для ребёнка — на «ты»; окно «Для родителей» — на «вы».
+  // Реплики персонажа Тинки: только о камере, старании и о том, что увидела модель.
+  mascotName: 'Тинка',
+  mascotStart: 'Включи камеру — и начнём!',
+  mascotWatching: 'Смотрю!',
+  cheerSticker: (letter) => `Новая наклейка: ${letter}!`,
+  cheerModelSaw: (letter) => `Модель увидела: ${letter}!`,
+  cheerWord: (word) => `Слово собрано: ${word}!`,
+
+  parentsButton: 'Для родителей',
+  parentsHeading: 'Для родителей',
+  parentsProgressHeading: 'Прогресс',
+  parentsModelHeading: 'О модели',
+  parentsModelText:
+    'Ответ «Модель считает» — это предположение компьютерной модели, а не оценка жеста. ' +
+    'Модель распознаёт 25 статических букв; буквы Д, Ё, З, Й, Ц, Щ, Ъ, Ь показываются движением ' +
+    'и в тренировке не используются. Наклейки даются за то, что рука была в кадре, — за старание.',
+  parentsPrivacyHeading: 'Приватность',
+  resetProgress: 'Сбросить прогресс',
+  resetConfirm: 'Сбросить имя и весь прогресс? Это нельзя отменить.',
+  close: 'Закрыть',
 
   lessonLink: 'Проверка формы руки по эталонам',
 };
 
 // Напоминания о камере и положении руки (коды — src/reminders.js).
 export const REMINDER_TEXTS = {
-  SHOW_HAND: 'Покажите руку в кадр',
-  MOVE_CLOSER: 'Приблизьте руку',
-  HOLD_STILL: 'Держите позу на секунду',
-  ADD_LIGHT: 'Включите свет спереди',
+  SHOW_HAND: 'Покажи руку в кадр',
+  MOVE_CLOSER: 'Приблизь руку',
+  HOLD_STILL: 'Держи позу секунду',
+  ADD_LIGHT: 'Включи свет спереди',
 };
 
 export const UI_TEXTS = {
