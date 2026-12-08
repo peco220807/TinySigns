@@ -6,91 +6,150 @@
   <title>TinySigns — дактиль РЖЯ</title>
   <link rel="stylesheet" href="src/styles.css">
 </head>
-<body>
+<body class="home">
   <!-- Главная страница. Все тексты задаются из src/texts.js (HOME_TEXTS). -->
-  <main>
-    <header class="home-header">
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">✋</span>
+      <span id="app-name" class="brand-name"></span>
+    </div>
+    <ul id="progress" class="chips">
+      <li class="chip" data-progress="letters"><span class="chip-icon" aria-hidden="true">🌟</span><span class="chip-value"></span></li>
+      <li class="chip" data-progress="words"><span class="chip-icon" aria-hidden="true">📚</span><span class="chip-value"></span></li>
+      <li class="chip streak" data-progress="streak"><span class="chip-icon flame" aria-hidden="true">🔥</span><span class="chip-value"></span></li>
+    </ul>
+    <button id="parents-open" type="button" class="ghost-button"></button>
+  </header>
+
+  <main class="home-main">
+    <section class="hello">
       <h1 id="greeting"></h1>
+      <p id="tagline" class="tagline"></p>
       <form id="name-form" class="name-form" hidden>
         <label for="name-input" id="name-label"></label>
         <input id="name-input" type="text" autocomplete="given-name" maxlength="40" required>
         <button id="name-save" type="submit"></button>
       </form>
-      <p id="privacy" class="note"></p>
-      <ul id="progress" class="progress">
-        <li data-progress="letters"></li>
-        <li data-progress="words"></li>
-        <li data-progress="streak"></li>
-      </ul>
       <p id="storage-warning" class="warning" role="status" hidden></p>
-    </header>
+    </section>
 
-    <div class="layout">
-      <section class="training" aria-labelledby="mode-heading">
+    <div class="play">
+      <!-- Камера, кольцо удержания, результат модели и персонаж -->
+      <section id="camera-block" class="card camera-card">
+        <div class="stage">
+          <video id="camera" autoplay playsinline muted></video>
+          <canvas id="overlay" aria-hidden="true"></canvas>
+          <div id="hold" class="hold" role="img">
+            <svg viewBox="0 0 80 80" aria-hidden="true">
+              <circle class="hold-track" cx="40" cy="40" r="34"></circle>
+              <circle id="hold-ring" class="hold-ring" cx="40" cy="40" r="34"></circle>
+            </svg>
+            <span class="hold-icon" aria-hidden="true">✋</span>
+          </div>
+        </div>
+
+        <div class="model-result">
+          <span id="experiment-badge" class="badge"></span>
+          <span id="model-result" class="model-text"></span>
+          <button id="model-info-toggle" type="button" class="info-button"
+                  aria-expanded="false" aria-controls="model-info">i</button>
+        </div>
+        <div class="confidence" aria-hidden="true"><div id="confidence-bar" class="confidence-bar"></div></div>
+        <p id="model-info" class="note model-info" hidden></p>
+
+        <div class="controls">
+          <button id="start" type="button" class="big-button"></button>
+          <button id="stop" type="button" class="secondary" disabled></button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+
+        <div id="mascot" class="mascot" data-mood="idle">
+          <svg class="mascot-figure" viewBox="0 0 120 120" aria-hidden="true">
+            <g class="mascot-body">
+              <ellipse cx="60" cy="112" rx="30" ry="5" class="mascot-shadow"></ellipse>
+              <path class="mascot-skin" d="M60 18c26 0 42 20 42 46s-16 42-42 42-42-16-42-42 16-46 42-46z"></path>
+              <path class="mascot-ear" d="M34 28 26 8l22 14z"></path>
+              <path class="mascot-ear" d="M86 28l8-20-22 14z"></path>
+              <ellipse class="mascot-belly" cx="60" cy="78" rx="24" ry="20"></ellipse>
+              <g class="mascot-eyes">
+                <g class="eye"><circle cx="45" cy="56" r="10" class="eye-white"></circle><circle cx="47" cy="57" r="5" class="eye-pupil"></circle></g>
+                <g class="eye"><circle cx="75" cy="56" r="10" class="eye-white"></circle><circle cx="77" cy="57" r="5" class="eye-pupil"></circle></g>
+              </g>
+              <path class="mascot-closed" d="M37 57q8 6 16 0M67 57q8 6 16 0"></path>
+              <circle cx="36" cy="72" r="5" class="mascot-cheek"></circle>
+              <circle cx="84" cy="72" r="5" class="mascot-cheek"></circle>
+              <path class="mascot-mouth" d="M52 74q8 8 16 0"></path>
+              <g class="mascot-arm"><path d="M98 70q14-10 12-26" class="mascot-limb"></path><circle cx="110" cy="42" r="7" class="mascot-skin"></circle></g>
+            </g>
+            <text class="mascot-zzz" x="92" y="22">z z</text>
+          </svg>
+          <p id="mascot-bubble" class="bubble" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- Тренировка -->
+      <section class="card training" aria-labelledby="mode-heading">
         <h2 id="mode-heading" class="visually-hidden"></h2>
-        <div id="mode-switch" class="mode-switch" role="group">
+        <div id="mode-switch" class="tabs" role="group">
           <button type="button" data-mode="letters" aria-pressed="true"></button>
           <button type="button" data-mode="words" aria-pressed="false"></button>
         </div>
 
-        <!-- Режим «Буквы» -->
         <div id="letters-mode">
-          <p id="letters-prompt"></p>
-          <p id="current-letter" class="big-letter"></p>
-          <p id="current-letter-hard" class="hard-note" hidden></p>
-          <div id="letter-picker" class="letter-picker" role="group"></div>
-          <p id="letters-hard-legend" class="note"></p>
-          <div class="controls">
-            <button id="next-letter" type="button"></button>
+          <p id="letters-prompt" class="prompt"></p>
+          <div class="letter-stage">
+            <p id="current-letter" class="big-letter"></p>
+            <button id="next-letter" type="button" class="round-button"><span aria-hidden="true">➜</span><span id="next-letter-text" class="visually-hidden"></span></button>
           </div>
+          <p id="current-letter-hard" class="hard-note" hidden></p>
+
+          <h3 class="section-title"><span id="album-heading"></span> <span id="album-count" class="count"></span></h3>
+          <p id="album-note" class="note"></p>
+          <div id="letter-picker" class="album" role="group"></div>
+          <p id="letters-hard-legend" class="note"></p>
         </div>
 
-        <!-- Режим «Слова» -->
         <div id="words-mode" hidden>
-          <p id="word-prompt"></p>
+          <p id="word-prompt" class="prompt"></p>
           <p id="word" class="word"></p>
           <p id="word-progress" class="note"></p>
           <p id="hard-legend" class="note"></p>
           <p id="word-status" class="status" role="status" aria-live="polite"></p>
           <div class="controls">
             <button id="skip-word" type="button" class="secondary"></button>
-            <button id="next-word" type="button" hidden></button>
+            <button id="next-word" type="button" class="big-button" hidden></button>
           </div>
         </div>
 
         <section id="repeat" class="repeat" aria-labelledby="repeat-heading">
-          <h2 id="repeat-heading"></h2>
+          <h3 id="repeat-heading" class="section-title"></h3>
           <p id="repeat-note" class="note"></p>
-          <div id="repeat-list" class="letter-picker"></div>
+          <div id="repeat-list" class="album small"></div>
           <p id="repeat-empty" class="note"></p>
         </section>
-      </section>
-
-      <section id="camera-block" class="practice">
-        <div class="stage">
-          <video id="camera" autoplay playsinline muted></video>
-          <canvas id="overlay" aria-hidden="true"></canvas>
-        </div>
-
-        <div class="model-result">
-          <span id="experiment-badge" class="badge"></span>
-          <span id="model-result"></span>
-          <button id="model-info-toggle" type="button" class="info-button"
-                  aria-expanded="false" aria-controls="model-info">i</button>
-        </div>
-        <p id="model-info" class="note model-info" hidden></p>
-        <p id="reminder" class="status hint" role="status" aria-live="polite"></p>
-
-        <div class="controls">
-          <button id="start" type="button"></button>
-          <button id="stop" type="button" disabled></button>
-        </div>
-        <p id="status" class="status" role="status" aria-live="polite"></p>
       </section>
     </div>
 
     <p class="lesson-link"><a id="lesson-link" href="lesson.html"></a></p>
   </main>
+
+  <!-- Зона «Для родителей» -->
+  <dialog id="parents" class="parents" aria-labelledby="parents-heading">
+    <h2 id="parents-heading"></h2>
+    <h3 id="parents-progress-heading"></h3>
+    <ul id="parents-progress"></ul>
+    <h3 id="parents-model-heading"></h3>
+    <p id="parents-model-text"></p>
+    <p id="parents-model-info" class="note"></p>
+    <h3 id="parents-privacy-heading"></h3>
+    <p id="privacy"></p>
+    <div class="controls">
+      <button id="reset-progress" type="button" class="danger"></button>
+      <button id="parents-close" type="button"></button>
+    </div>
+  </dialog>
 
   <script>
     // Если модули не загрузились (сеть, сервер, старый браузер), страница

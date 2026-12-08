@@ -80,6 +80,19 @@ test('progress: имя, буквы, слова и дни сохраняются 
   assert.ok(again.isWordPassed('КОТ'));
 });
 
+test('progress: сброс стирает имя и прогресс, в том числе в хранилище', () => {
+  const ls = fakeLocalStorage();
+  const p = createProgress(createStorage(ls), { today: () => '2026-12-08' });
+  p.setName('Аня');
+  p.markLetterPracticed('А');
+  p.recordVisit('М', { recognized: false, practiced: false });
+  p.reset();
+  const again = createProgress(createStorage(ls), { today: () => '2026-12-08' });
+  assert.equal(again.name, '');
+  assert.deepEqual(again.summary(), { letters: 0, words: 0, streak: 0 });
+  assert.deepEqual(again.repeatList(), []);
+});
+
 test('progress: «Повторить» — нераспознанные и пропущенные буквы, по убыванию', () => {
   const p = createProgress(createStorage(null));
   p.recordVisit('А', { recognized: true, practiced: true });
