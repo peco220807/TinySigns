@@ -10,8 +10,9 @@
 // 2. Порог «модель не узнала жест» и «температура» уверенности — по этой проверке.
 // 3. Итоговый файл public/models/word-model.json — образцы из всех дублей.
 //
-// 4. Анимация «Посмотреть жест» — public/models/word-demo.json: точки рук
-//    первого дубля каждого слова (без видео и лица).
+// 4. Анимация «Посмотреть жест» (Тони показывает жест) —
+//    public/models/word-demo.json: точки рук первого дубля каждого слова и
+//    средняя рамка головы (без видео и лица).
 //
 // Результат проверки: experiments/results/words_metrics.md.
 // Это проверка на том же человеке и той же камере: на других людях модель
@@ -28,7 +29,7 @@ import {
   validateWordModel,
 } from '../../src/word-model.js';
 import { localDay } from '../../src/progress.js';
-import { demoFrames, validateWordDemo } from '../../src/sign-demo.js';
+import { demoFrames, demoHead, validateWordDemo } from '../../src/sign-demo.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const IN = path.join(ROOT, 'experiments/output/landmarks_samples-words.jsonl');
@@ -53,7 +54,11 @@ function loadRecords() {
     id: r.id,
     word: r.label,
     take: r.take,
-    demo: { aspect: Math.round((r.width / r.height) * 1e4) / 1e4, frames: demoFrames(r.frames) },
+    demo: {
+      aspect: Math.round((r.width / r.height) * 1e4) / 1e4,
+      head: demoHead(r.frames),
+      frames: demoFrames(r.frames),
+    },
     seq: sequenceFeatures(r.frames.map((f) => ({ ...f, width: r.width, height: r.height }))),
   }));
 }
@@ -169,7 +174,7 @@ console.log(`\nМодель: ${OUT_MODEL} (${(JSON.stringify(file).length / 1024
 console.log(`Проверка: ${OUT_METRICS}`);
 
 const demo = {
-  format: 'tinysigns-word-demo/1',
+  format: 'tinysigns-word-demo/2',
   created: localDay(),
   fps: DEMO_FPS,
   source: file.source,

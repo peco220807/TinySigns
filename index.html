@@ -12,7 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="TinySigns">
 </head>
 <body class="home">
-  <!-- Главная страница. Все тексты задаются из src/texts.js (HOME_TEXTS). -->
+  <!-- Главная страница. Все тексты задаются из src/texts.js (HOME_TEXTS),
+       казахские — из src/texts-kk.js. -->
   <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
 
   <header class="topbar">
@@ -25,7 +26,10 @@
       <li class="chip" data-progress="words"><span class="chip-icon" aria-hidden="true">📚</span><span class="chip-value"></span></li>
       <li class="chip streak" data-progress="streak"><span class="chip-icon flame" aria-hidden="true">🔥</span><span class="chip-value"></span></li>
     </ul>
-    <button id="parents-open" type="button" class="ghost-button"></button>
+    <div class="topbar-buttons">
+      <button id="lang-toggle" type="button" class="ghost-button lang-toggle"></button>
+      <button id="parents-open" type="button" class="ghost-button"></button>
+    </div>
   </header>
 
   <main class="home-main">
@@ -87,23 +91,32 @@
 
         <div id="mascot" class="mascot" data-mood="idle">
           <svg class="mascot-figure" viewBox="0 0 120 120" aria-hidden="true">
+            <!-- Кот Тони: котёнок — большая голова, ушки, усы, хвостик. -->
             <g class="mascot-body">
-              <ellipse cx="60" cy="112" rx="30" ry="5" class="mascot-shadow"></ellipse>
-              <path class="mascot-skin" d="M60 18c26 0 42 20 42 46s-16 42-42 42-42-16-42-42 16-46 42-46z"></path>
-              <path class="mascot-ear" d="M34 28 26 8l22 14z"></path>
-              <path class="mascot-ear" d="M86 28l8-20-22 14z"></path>
-              <ellipse class="mascot-belly" cx="60" cy="78" rx="24" ry="20"></ellipse>
+              <ellipse cx="60" cy="115" rx="30" ry="4.5" class="mascot-shadow"></ellipse>
+              <path class="mascot-tail" d="M82 104q22 2 24-18q1-10-6-14"></path>
+              <ellipse class="mascot-skin mascot-line" cx="60" cy="98" rx="25" ry="17"></ellipse>
+              <ellipse class="mascot-belly" cx="60" cy="101" rx="14" ry="11"></ellipse>
+              <ellipse class="mascot-paw mascot-line" cx="49" cy="112" rx="7" ry="4.5"></ellipse>
+              <ellipse class="mascot-paw mascot-line" cx="71" cy="112" rx="7" ry="4.5"></ellipse>
+              <path class="mascot-ear mascot-line" d="M30 44 31 12 55 30z"></path>
+              <path class="mascot-ear mascot-line" d="M90 44 89 12 65 30z"></path>
+              <path class="mascot-ear-inner" d="M35 37 36 21 48 30z"></path>
+              <path class="mascot-ear-inner" d="M85 37 84 21 72 30z"></path>
+              <ellipse class="mascot-skin mascot-line" cx="60" cy="56" rx="37" ry="31"></ellipse>
               <g class="mascot-eyes">
-                <g class="eye"><circle cx="45" cy="56" r="10" class="eye-white"></circle><circle cx="47" cy="57" r="5" class="eye-pupil"></circle></g>
-                <g class="eye"><circle cx="75" cy="56" r="10" class="eye-white"></circle><circle cx="77" cy="57" r="5" class="eye-pupil"></circle></g>
+                <g class="eye"><ellipse cx="46" cy="54" rx="7" ry="8.5" class="eye-pupil"></ellipse><circle cx="48.5" cy="50.5" r="2.6" class="eye-shine"></circle></g>
+                <g class="eye"><ellipse cx="74" cy="54" rx="7" ry="8.5" class="eye-pupil"></ellipse><circle cx="76.5" cy="50.5" r="2.6" class="eye-shine"></circle></g>
               </g>
-              <path class="mascot-closed" d="M37 57q8 6 16 0M67 57q8 6 16 0"></path>
-              <circle cx="36" cy="72" r="5" class="mascot-cheek"></circle>
-              <circle cx="84" cy="72" r="5" class="mascot-cheek"></circle>
-              <path class="mascot-mouth" d="M52 74q8 8 16 0"></path>
-              <g class="mascot-arm"><path d="M98 70q14-10 12-26" class="mascot-limb"></path><circle cx="110" cy="42" r="7" class="mascot-skin"></circle></g>
+              <path class="mascot-closed" d="M39 55q7 6 14 0M67 55q7 6 14 0"></path>
+              <circle cx="35" cy="66" r="5" class="mascot-cheek"></circle>
+              <circle cx="85" cy="66" r="5" class="mascot-cheek"></circle>
+              <path class="mascot-nose" d="M56 63h8l-4 4.5z"></path>
+              <path class="mascot-mouth" d="M53 69q3.5 4.5 7 0q3.5 4.5 7 0"></path>
+              <path class="mascot-whisker" d="M33 61 14 57M33 67 14 69M87 61l19-4M87 67l19 2"></path>
+              <g class="mascot-arm"><path d="M83 96q15-4 19-22" class="mascot-limb"></path><circle cx="102" cy="72" r="7" class="mascot-paw mascot-line"></circle><circle cx="102" cy="70" r="2.2" class="mascot-bean"></circle></g>
             </g>
-            <text class="mascot-zzz" x="92" y="22">z z</text>
+            <text class="mascot-zzz" x="92" y="16">z z</text>
           </svg>
           <p id="mascot-bubble" class="bubble" role="status" aria-live="polite"></p>
         </div>
@@ -154,6 +167,7 @@
             <p id="sign-current" class="sign-current"></p>
             <div id="sign-demo-box" class="sign-demo-box" hidden>
               <canvas id="sign-demo" width="480" height="300" aria-hidden="true"></canvas>
+              <button id="sign-slow" type="button" class="secondary slow-button" aria-pressed="false"></button>
               <p id="sign-demo-note" class="note"></p>
             </div>
             <div class="controls sign-controls">
@@ -184,7 +198,6 @@
       </section>
     </div>
 
-    <p class="lesson-link"><a id="lesson-link" href="lesson.html"></a></p>
   </main>
 
   <!-- Зона «Для родителей» -->
@@ -212,9 +225,14 @@
     // не работает. Сообщаем об этом текстом, а не молчим.
     function showLoadError() {
       var status = document.getElementById('status');
-      status.textContent = 'Не удалось загрузить приложение. Обновите страницу ' +
-        '(Ctrl+F5). Если не помогло, запустите сервер командой ' +
-        'node scripts/serve.mjs.';
+      var kk = false;
+      try { kk = localStorage.getItem('tinysigns.lang') === '"kk"'; } catch (e) {}
+      status.textContent = kk
+        ? 'Қосымша жүктелмеді. Бетті жаңартыңыз (Ctrl+F5). Көмектеспесе, ' +
+          'серверді node scripts/serve.mjs командасымен іске қосыңыз.'
+        : 'Не удалось загрузить приложение. Обновите страницу ' +
+          '(Ctrl+F5). Если не помогло, запустите сервер командой ' +
+          'node scripts/serve.mjs.';
       status.classList.add('error');
       document.getElementById('start').disabled = true;
     }

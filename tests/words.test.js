@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { WORDS } from '../src/words.js';
-import { FORBIDDEN_LETTERS, isValidWord } from '../src/letters.js';
+import { FORBIDDEN_LETTERS, HARD_LETTERS, isValidWord } from '../src/letters.js';
 
 test('words: только статические буквы, без запрещённых', () => {
   assert.ok(WORDS.length > 0);
@@ -13,4 +13,10 @@ test('words: только статические буквы, без запрещ
 
 test('words: без повторов', () => {
   assert.equal(new Set(WORDS).size, WORDS.length);
+});
+
+test('words: без сложных букв — модель различает их хуже', () => {
+  for (const word of WORDS) {
+    for (const l of HARD_LETTERS) assert.ok(!word.includes(l), `${word}: сложная буква ${l}`);
+  }
 });

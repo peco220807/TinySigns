@@ -1,5 +1,5 @@
-// Персонаж Тинка: настроение и реплика в облачке.
-// Тинка говорит только о камере, о старании и о том, что увидела модель.
+// Персонаж — фиолетовый кот Тони: настроение и реплика в облачке.
+// Тони говорит только о камере, о старании и о том, что увидела модель.
 // Она не оценивает, правильно ли показан жест.
 //
 // Настроения (data-mood у корня, анимации — в styles.css):
@@ -37,6 +37,11 @@ export function createMascot(root, bubble, { now = () => performance.now(), setT
       setTimer(() => {
         if (now() >= celebrateUntil) render(base.mood, base.text);
       }, ms + 20);
+    },
+    // Закончить праздник сейчас и вернуть базовую реплику (смена языка).
+    stopCelebrating() {
+      celebrateUntil = 0;
+      render(base.mood, base.text);
     },
     get celebrating() {
       return now() < celebrateUntil;

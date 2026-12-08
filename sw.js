@@ -15,7 +15,7 @@
 // падает, если модель обновили, а это значение — нет. От него зависит имя
 // кэша, поэтому новая модель попадает в кэш вместе с новой версией.
 
-const VERSION = 'v3';
+const VERSION = 'v6';
 const MODEL_SHA256 = '47538320e0ff';
 const CACHE = `tinysigns-${VERSION}-${MODEL_SHA256}`;
 const NETWORK_TIMEOUT_MS = 3000;
@@ -23,7 +23,6 @@ const NETWORK_TIMEOUT_MS = 3000;
 const APP_FILES = [
   './',
   'index.html',
-  'lesson.html',
   'manifest.webmanifest',
   'public/icons/icon-192.png',
   'public/icons/icon-512.png',
@@ -37,26 +36,20 @@ const APP_FILES = [
   'public/vendor/mediapipe/models/hand_landmarker.task',
   'src/camera-session.js',
   'src/camera.js',
-  'src/check.js',
   'src/confetti.js',
   'src/config.js',
-  'src/debug.js',
-  'src/feedback.js',
   'src/geometry.js',
   'src/hands.js',
   'src/handshape.js',
   'src/home.js',
-  'src/lesson-ui.js',
-  'src/lesson.js',
+  'src/i18n.js',
   'src/letter-model.js',
   'src/letters.js',
-  'src/main.js',
   'src/mascot.js',
   'src/progress.js',
   'src/pwa.js',
   'src/recognizer-stub.js',
   'src/reminders.js',
-  'src/shapes.js',
   'src/sign-demo.js',
   'src/sign-recorder.js',
   'src/signs-tab.js',
@@ -65,6 +58,7 @@ const APP_FILES = [
   'src/storage.js',
   'src/styles.css',
   'src/texts.js',
+  'src/texts-kk.js',
   'src/word-model.js',
   'src/words.js',
 ];

@@ -35,7 +35,8 @@ const SOURCES = {
   'bukva-crops': { frames: 8, from: 0.15, to: 0.85, crops: true, list: listBukvaNoHand },
   'samples-test': { frames: 30, from: 0.02, to: 0.98, list: listSamplesTest },
   // Жесты слов — движение: все кадры с частотой 15 в секунду, обе руки.
-  'samples-words': { fps: 15, from: 0, to: 1, hands: 2, list: listSamplesWords },
+  // и положение головы — для анимации «Тони показывает жест».
+  'samples-words': { fps: 15, from: 0, to: 1, hands: 2, face: true, list: listSamplesWords },
 };
 
 function listBukva() {
@@ -133,6 +134,7 @@ const TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.wasm': 'application/wasm',
   '.task': 'application/octet-stream',
+  '.tflite': 'application/octet-stream',
   '.mp4': 'video/mp4',
 };
 
@@ -273,7 +275,7 @@ async function main() {
 
     const opts = JSON.stringify({
       frames: source.frames, from: source.from, to: source.to, crops: !!source.crops,
-      fps: source.fps ?? 0, hands: source.hands ?? 1,
+      fps: source.fps ?? 0, hands: source.hands ?? 1, face: !!source.face,
     });
     const started = Date.now();
     let noHand = 0;

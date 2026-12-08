@@ -1,22 +1,25 @@
-// Тексты урока для пользователя. Собраны в одном месте для проверки.
+// Тексты главной страницы. Собраны в одном месте для проверки.
 //
 // Кто проверяет:
-//   CHECK_TEXTS (формулировки «Что проверяет приложение») — носитель РЖЯ;
-//   UI_TEXTS (кнопки, сообщения, пустые состояния)         — владелец проекта.
-//   HOME_TEXTS, REMINDER_TEXTS (главная страница)          — владелец проекта.
-// Подсказки по ошибкам лежат в feedback.js и тоже проверяются носителем.
-// Описания формы руки для букв пишет носитель в самом эталоне (shapes.js).
+//   HOME_TEXTS, SIGNS_TEXTS, PWA_TEXTS, REMINDER_TEXTS, CAMERA_TEXTS — владелец
+//   проекта; казахские версии (src/texts-kk.js) — носитель казахского языка.
 //
 // На главной странице нет текстов о форме букв и пальцев и нет оценок
 // правильности: это проверяет tests/texts.test.js.
 
-import { FINGERS } from './handshape.js';
+import {
+  CAMERA_TEXTS_KK,
+  HOME_TEXTS_KK,
+  PWA_TEXTS_KK,
+  REMINDER_TEXTS_KK,
+  SIGNS_TEXTS_KK,
+} from './texts-kk.js';
 
-export const HOME_TEXTS = {
+const HOME_TEXTS_RU = {
   appName: 'TinySigns',
   greeting: (name) => `Привет, ${name}!`,
   greetingNoName: 'Привет!',
-  tagline: 'Учим дактильную азбуку вместе с Тинкой',
+  tagline: 'Учим дактильную азбуку вместе с Тони',
   nameLabel: 'Как тебя зовут?',
   nameSave: 'Готово',
   privacy:
@@ -75,8 +78,8 @@ export const HOME_TEXTS = {
   modelInfo:
     'Модель обучена на открытом датасете Bukva. Точность для носителей РЖЯ не проверена. ' +
     'Распознаются 25 статических букв.',
-  modelResult: (letter, percent) => `Модель считает: ${letter}, ${percent}%`,
-  modelNoResult: 'Модель считает: —',
+  modelResult: (letter, percent) => `Тони считает: ${letter}, ${percent}%`,
+  modelNoResult: 'Тони считает: —',
   modelLoading: 'Модель букв загружается…',
   modelFailed: 'Модель букв не загрузилась. Обнови страницу.',
   confidenceLabel: 'Уверенность модели',
@@ -90,8 +93,8 @@ export const HOME_TEXTS = {
   debugSwap: 'Поменять метки «левая / правая» (проверка зеркалирования)',
 
   // Тексты для ребёнка — на «ты»; окно «Для родителей» — на «вы».
-  // Реплики персонажа Тинки: только о камере, старании и о том, что увидела модель.
-  mascotName: 'Тинка',
+  // Реплики персонажа — кота Тони: только о камере, старании и о том, что увидела модель.
+  mascotName: 'Тони',
   mascotStart: 'Включи камеру — и начнём!',
   mascotWatching: 'Смотрю!',
   cheerSticker: (letter) => `Новая наклейка: ${letter}!`,
@@ -103,7 +106,7 @@ export const HOME_TEXTS = {
   parentsProgressHeading: 'Прогресс',
   parentsModelHeading: 'О модели',
   parentsModelText:
-    'Ответ «Модель считает» — это предположение компьютерной модели, а не оценка жеста. ' +
+    'Ответ «Тони считает» — это предположение компьютерной модели, а не оценка жеста. ' +
     'Модель распознаёт 25 статических букв; буквы Д, Ё, З, Й, Ц, Щ, Ъ, Ь показываются движением ' +
     'и в тренировке не используются. Наклейка появляется, когда модель распознала букву.',
   parentsPrivacyHeading: 'Приватность',
@@ -111,27 +114,27 @@ export const HOME_TEXTS = {
   resetConfirm: 'Сбросить имя и весь прогресс? Это нельзя отменить.',
   close: 'Закрыть',
 
-  lessonLink: 'Проверка формы руки по эталонам',
 };
 
 // Вкладка «Слова»: жесты целых слов (src/word-model.js, src/sign-recorder.js).
 // Для ребёнка — на «ты». Название жеста всегда в кавычках «…»: это слово,
 // а не оценка (среди жестов есть «верно»). Названия — в src/signs.js.
-export const SIGNS_TEXTS = {
+const SIGNS_TEXTS_RU = {
   heading: 'Жесты целых слов',
   note: 'Выбери слово, посмотри жест и покажи его в камеру. Модель сравнит твой жест с записями, одобренными носителем РЖЯ.',
   pickerLabel: 'Выбор жеста',
   current: (label) => `Слово: «${label}»`,
   watch: 'Посмотреть жест',
   watchHide: 'Скрыть жест',
-  demoNote: 'Жест показан точками, без видео: так руки видит модель.',
+  slow: '🐢 Медленно',
+  demoNote: 'Тони повторяет жест по точкам рук из записи — без видео и без лица.',
   demoFailed: 'Показ жеста не загрузился.',
   record: 'Покажи жест',
   needCamera: 'Сначала включи камеру',
   ready: 'Приготовься!',
   recording: 'Показывай!',
   thinking: 'Модель сравнивает…',
-  result: (label, percent) => `Модель считает: «${label}», ${percent}%`,
+  result: (label, percent) => `Тони считает: «${label}», ${percent}%`,
   notRecognized: 'Модель не узнала жест',
   noHands: 'Покажи руки в кадр',
   again: 'Давай ещё раз!',
@@ -149,7 +152,7 @@ export const SIGNS_TEXTS = {
 };
 
 // Работа без интернета и установка (src/pwa.js). Окно «Для родителей» — на «вы».
-export const PWA_TEXTS = {
+const PWA_TEXTS_RU = {
   preparing: 'Готовим приложение к работе без интернета…',
   ready: 'Можно заниматься без интернета',
   failed: 'Без интернета приложение пока не работает: не все файлы загрузились. Обновите страницу.',
@@ -166,72 +169,61 @@ export const PWA_TEXTS = {
 };
 
 // Напоминания о камере и положении руки (коды — src/reminders.js).
-export const REMINDER_TEXTS = {
+const REMINDER_TEXTS_RU = {
   SHOW_HAND: 'Покажи руку в кадр',
   MOVE_CLOSER: 'Приблизь руку',
   HOLD_STILL: 'Держи позу секунду',
   ADD_LIGHT: 'Включи свет спереди',
 };
 
-export const UI_TEXTS = {
-  pickerLabel: 'Выберите букву',
-  unverified: 'не проверено',
-  videoPlaceholder: 'Видео-эталон появится после записи носителем РЖЯ.',
-  videoLabel: (title) => `Видео-эталон: ${title}`,
-  descriptionHeading: 'Форма руки',
-  descriptionMissing: 'Описание ещё не добавлено.',
-  descriptionBy: (who) => `Описание: ${who}`,
-  checksHeading: 'Что проверяет приложение',
-  scopeNote: 'Приложение проверяет только форму руки в кадре.',
-  success: 'Получилось!',
-  next: 'Следующая буква',
-  skip: 'Пропустить',
-  restart: 'Начать заново',
-  lessonDone: (passed, total) => `Урок пройден: ${passed} из ${total}.`,
-  noShapes:
-    'Эталоны букв ещё не добавлены: их проверяют носители РЖЯ. ' +
-    'Пока приложение показывает только, видна ли рука в кадре.',
-  letterMissing: (letter) =>
-    `Для буквы «${letter}» ещё нет проверенного эталона. Выберите другую букву.`,
-  debugNote:
-    'Режим отладки: тестовые формы не являются буквами РЖЯ и нужны только для проверки механизма.',
+// Сообщения о камере (src/camera-session.js).
+const CAMERA_TEXTS_RU = {
+  INSECURE_CONTEXT: 'Камера доступна только на localhost или по HTTPS.',
+  NOT_SUPPORTED: 'Этот браузер не поддерживает доступ к камере.',
+  PERMISSION_DENIED: 'Нет доступа к камере. Разрешите его в настройках браузера.',
+  NO_CAMERA: 'Камера не найдена.',
+  CAMERA_BUSY: 'Камера занята другим приложением.',
+  UNKNOWN: 'Не удалось включить камеру.',
+  requesting: 'Запрашиваем доступ к камере…',
+  loadingModel: 'Камера включена. Загружаем модель руки…',
+  on: 'Камера включена.',
+  off: 'Камера выключена.',
+  switchingToCpu: 'Камера включена. Переключаем распознавание на процессор…',
+  modelFailed: 'Камера включена, но модель руки не загрузилась.',
+  detectFailed: 'Не удалось распознать руку. Обновите страницу.',
 };
 
-// ЧЕРНОВИК: формулировки проверит носитель РЖЯ.
-export const CHECK_TEXTS = {
-  palm: {
-    toward_camera: 'Ладонь повёрнута к камере.',
-    away_from_camera: 'К камере повёрнута тыльная сторона ладони.',
-    side: 'Рука повёрнута к камере ребром.',
+// Языки главной страницы: русский и казахский (src/texts-kk.js).
+// Наборы ниже — «живые»: модули читают из них при каждом показе текста,
+// а applyTexts(lang) подменяет их содержимое при смене языка (src/i18n.js).
+export const TEXT_SETS = {
+  ru: {
+    home: HOME_TEXTS_RU,
+    signs: SIGNS_TEXTS_RU,
+    pwa: PWA_TEXTS_RU,
+    reminders: REMINDER_TEXTS_RU,
+    camera: CAMERA_TEXTS_RU,
   },
-  fingerGroups: {
-    straight: 'Прямые',
-    half: 'Полусогнуты',
-    bent: 'Согнуты',
-  },
-  fingerNames: {
-    thumb: 'большой',
-    index: 'указательный',
-    middle: 'средний',
-    ring: 'безымянный',
-    pinky: 'мизинец',
+  kk: {
+    home: HOME_TEXTS_KK,
+    signs: SIGNS_TEXTS_KK,
+    pwa: PWA_TEXTS_KK,
+    reminders: REMINDER_TEXTS_KK,
+    camera: CAMERA_TEXTS_KK,
   },
 };
 
-// Список строк «Что проверяет приложение» по полям эталона.
-// Это пересказ полей эталона, а не описание буквы.
-export function describeChecks(shape) {
-  const lines = [CHECK_TEXTS.palm[shape.palm]];
-  for (const state of ['straight', 'half', 'bent']) {
-    const names = FINGERS.filter((f) => shape.fingers[f] === state).map(
-      (f) => CHECK_TEXTS.fingerNames[f],
-    );
-    if (names.length) lines.push(`${CHECK_TEXTS.fingerGroups[state]}: ${names.join(', ')}.`);
-  }
-  return lines;
-}
+export const HOME_TEXTS = { ...HOME_TEXTS_RU };
+export const SIGNS_TEXTS = { ...SIGNS_TEXTS_RU };
+export const PWA_TEXTS = { ...PWA_TEXTS_RU };
+export const REMINDER_TEXTS = { ...REMINDER_TEXTS_RU };
+export const CAMERA_TEXTS = { ...CAMERA_TEXTS_RU };
 
-// Подпись кнопки буквы: буква, а у тестовых форм — название.
-export function shapeLabel(shape) {
-  return shape.letter ?? shape.title;
+export function applyTexts(lang) {
+  const set = TEXT_SETS[lang] ?? TEXT_SETS.ru;
+  Object.assign(HOME_TEXTS, set.home);
+  Object.assign(SIGNS_TEXTS, set.signs);
+  Object.assign(PWA_TEXTS, set.pwa);
+  Object.assign(REMINDER_TEXTS, set.reminders);
+  Object.assign(CAMERA_TEXTS, set.camera);
 }

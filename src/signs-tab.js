@@ -6,7 +6,7 @@
 
 import { classifySequence, frameFromResult, loadWordModel, sequenceFeatures } from './word-model.js';
 import { createSignRecorder } from './sign-recorder.js';
-import { loadWordDemo, playSignDemo } from './sign-demo.js';
+import { SLOW_SPEED, loadWordDemo, playSignDemo } from './sign-demo.js';
 import { signLabel, sortSigns } from './signs.js';
 import { SIGNS_TEXTS as S } from './texts.js';
 import { SIGN_COUNTDOWN_MS, SIGN_MIN_HAND_FRAMES, SIGN_RECORD_MS } from './config.js';
@@ -21,20 +21,25 @@ export function createSignsTab({ $, progress, mascot, burstAt, isCameraOn, onPro
   let words = [];
   let index = 0;
   let player = null;
+  let slow = false; // «Медленно»: запоминается, пока открыта страница
   let lastResult = null;
   const recorder = createSignRecorder({ countdownMs: SIGN_COUNTDOWN_MS, recordMs: SIGN_RECORD_MS });
   const stickerFor = (word) => STICKERS[Math.max(0, words.indexOf(word)) % STICKERS.length];
   const current = () => words[index] ?? null;
 
+  // Строка состояния: текст или функция, которая его строит. Функция
+  // запоминается, чтобы после смены языка перевести уже показанный текст.
+  let status = '';
   function setStatus(text) {
-    $('sign-status').textContent = text;
+    status = text;
+    $('sign-status').textContent = typeof text === 'function' ? text() : text;
   }
 
   // --- Загрузка модели и анимации (при первом входе на вкладку) -------------
   async function load() {
     if (modelState !== 'idle') return;
     modelState = 'loading';
-    setStatus(S.modelLoading);
+    setStatus(() => S.modelLoading);
     try {
       model = await loadWordModel();
       words = sortSigns(model.words);
@@ -43,7 +48,7 @@ export function createSignsTab({ $, progress, mascot, burstAt, isCameraOn, onPro
     } catch (err) {
       console.error(err);
       modelState = 'failed';
-      setStatus(S.modelFailed);
+      setStatus(() => S.modelFailed);
     }
     try {
       demo = await loadWordDemo();
@@ -114,22 +119,29 @@ export function createSignsTab({ $, progress, mascot, burstAt, isCameraOn, onPro
     player?.stop();
     player = null;
     if (!entry) {
-      setStatus(S.demoFailed);
+      setStatus(() => S.demoFailed);
       return;
     }
     $('sign-demo-box').hidden = false;
-    player = playSignDemo($('sign-demo'), entry, demo.fps);
+    player = playSignDemo($('sign-demo'), entry, demo.fps, { speed: slow ? SLOW_SPEED : 1 });
     $('sign-watch').textContent = S.watchHide;
     $('sign-watch').setAttribute('aria-expanded', 'true');
   }
 
   $('sign-watch').addEventListener('click', () => (player ? hideDemo() : showDemo()));
 
+  $('sign-slow').textContent = S.slow;
+  $('sign-slow').addEventListener('click', () => {
+    slow = !slow;
+    $('sign-slow').setAttribute('aria-pressed', String(slow));
+    player?.setSpeed(slow ? SLOW_SPEED : 1);
+  });
+
   // --- «Покажи жест»: отсчёт, запись, ответ модели ---------------------------
   $('sign-record').addEventListener('click', () => {
     if (modelState !== 'ready' || recorder.state !== 'idle') return;
     if (!isCameraOn()) {
-      setStatus(S.needCamera);
+      setStatus(() => S.needCamera);
       return;
     }
     lastResult = null;
@@ -157,21 +169,29 @@ export function createSignsTab({ $, progress, mascot, burstAt, isCameraOn, onPro
     showRing(0);
     const target = current();
     if (handFrames < SIGN_MIN_HAND_FRAMES) {
-      lastResult = { text: S.noHands, confidence: 0 };
-      setStatus(`${S.noHands}. ${S.again}`);
+      lastResult = { get text() { return S.noHands; }, confidence: 0 };
+      setStatus(() => `${S.noHands}. ${S.again}`);
       render();
       return;
     }
     const res = classifySequence(model, sequenceFeatures(frames));
+    // text — геттер: строка результата всегда на текущем языке.
     lastResult = res?.word
-      ? { text: S.result(signLabel(res.word), Math.round(res.confidence * 100)), confidence: res.confidence, res }
-      : { text: S.notRecognized, confidence: 0, res };
+      ? {
+          get text() {
+            return S.result(signLabel(res.word), Math.round(res.confidence * 100));
+          },
+          confidence: res.confidence,
+          res,
+        }
+      : { get text() { return S.notRecognized; }, confidence: 0, res };
 
     if (res?.word && res.word === target) {
       const isNew = !progress.isSignRecognized(target);
       progress.markSignRecognized(target);
       onProgress();
-      setStatus(lastResult.text);
+      const shownResult = lastResult;
+      setStatus(() => shownResult.text);
       render();
       const cell = $('sign-album').querySelector(`[data-word="${target}"]`);
       if (isNew) {
@@ -182,7 +202,8 @@ export function createSignsTab({ $, progress, mascot, burstAt, isCameraOn, onPro
         mascot.celebrate(S.cheerSaw(signLabel(target)), 1500);
       }
     } else {
-      setStatus(`${lastResult.text}. ${S.again}`);
+      const shownResult = lastResult;
+      setStatus(() => `${shownResult.text}. ${S.again}`);
       render();
     }
   }
@@ -239,6 +260,17 @@ export function createSignsTab({ $, progress, mascot, burstAt, isCameraOn, onPro
       };
     },
     render,
+    // Смена языка: новые названия, порядок альбома и подписи кнопок.
+    relabel() {
+      const word = current();
+      words = sortSigns(words);
+      index = Math.max(0, words.indexOf(word));
+      $('sign-album').replaceChildren();
+      $('sign-slow').textContent = S.slow;
+      $('sign-watch').textContent = player ? S.watchHide : S.watch;
+      setStatus(status);
+      render();
+    },
     get total() {
       return model?.words.length ?? 0;
     },
