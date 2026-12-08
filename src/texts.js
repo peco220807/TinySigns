@@ -59,6 +59,8 @@ export const HOME_TEXTS = {
     'Распознаются 25 статических букв.',
   modelResult: (letter, percent) => `Модель считает: ${letter}, ${percent}%`,
   modelNoResult: 'Модель считает: —',
+  modelLoading: 'Модель букв загружается…',
+  modelFailed: 'Модель букв не загрузилась. Обновите страницу.',
 
   lessonLink: 'Проверка формы руки по эталонам',
 };

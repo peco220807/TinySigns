@@ -1,5 +1,5 @@
 // Главная страница: приветствие, прогресс, режимы «Буквы» и «Слова»,
-// камера с результатом модели (пока заглушки) и блок «Повторить».
+// камера с результатом модели в реальном времени и блок «Повторить».
 // Приложение не оценивает правильность жеста: страница показывает только,
 // что считает модель, и напоминания о камере и положении руки.
 
@@ -8,6 +8,7 @@ import { drawHand } from './hands.js';
 import { createStorage } from './storage.js';
 import { createProgress } from './progress.js';
 import { createStubRecognizer } from './recognizer-stub.js';
+import { createLetterRecognizer, loadLetterModel } from './letter-model.js';
 import { createReminders, meanLuma } from './reminders.js';
 import { createStabilizer } from './stable.js';
 import { createSuccessTracker } from './lesson.js';
@@ -18,6 +19,7 @@ import {
   HAND_LOST_GRACE_MS,
   MODEL_MIN_CONFIDENCE,
   MODEL_RESULT_UPDATE_MS,
+  MODEL_SMOOTHING_FRAMES,
   REMINDERS,
   SUCCESS_HOLD_MS,
 } from './config.js';
@@ -76,10 +78,30 @@ function startVisit() {
   visit = letter ? { letter, seen: false, practiced: false, recognized: false } : null;
   practiceTracker.reset();
   recognizedTracker.reset();
-  recognizer.reset();
+  recognizer?.reset();
 }
 
-const recognizer = createStubRecognizer({ getTarget: currentTarget });
+// Модель букв (public/models/letter-model.json). Адрес ?stub — заглушка для
+// разработки интерфейса без модели. Если модель не загрузилась, страница
+// пишет об этом и ничего не распознаёт: заглушка молча не подставляется.
+let recognizer = null;
+let modelState = 'loading'; // loading | ready | failed
+
+async function initRecognizer() {
+  if (new URLSearchParams(location.search).has('stub')) {
+    recognizer = createStubRecognizer({ getTarget: currentTarget });
+    modelState = 'ready';
+    return;
+  }
+  try {
+    recognizer = createLetterRecognizer(await loadLetterModel(), { smoothingFrames: MODEL_SMOOTHING_FRAMES });
+    modelState = 'ready';
+  } catch (err) {
+    console.error(err);
+    modelState = 'failed';
+    $('model-result').textContent = T.modelFailed;
+  }
+}
 
 // --- Шапка: приветствие и прогресс ------------------------------------------
 
@@ -268,6 +290,10 @@ function measureBrightness(now) {
 function showModelResult(prediction, now, force = false) {
   if (!force && now - lastResultAt < MODEL_RESULT_UPDATE_MS) return;
   lastResultAt = now;
+  if (modelState !== 'ready') {
+    $('model-result').textContent = modelState === 'loading' ? T.modelLoading : T.modelFailed;
+    return;
+  }
   $('model-result').textContent = prediction
     ? T.modelResult(prediction.letter, Math.round(prediction.confidence * 100))
     : T.modelNoResult;
@@ -292,7 +318,8 @@ function onFrame(result, ctx, now) {
   if (landmarks) lastHandAt = now;
   const handPresent = Boolean(landmarks) || now - lastHandAt <= HAND_LOST_GRACE_MS;
   let prediction;
-  if (landmarks) prediction = lastPrediction = recognizer.recognize(result);
+  if (!recognizer) prediction = null;
+  else if (landmarks) prediction = lastPrediction = recognizer.recognize(result);
   else if (handPresent) prediction = lastPrediction;
   else prediction = lastPrediction = recognizer.recognize(null);
   showModelResult(prediction, now);
@@ -319,7 +346,7 @@ function onStop() {
   reminderStabilizer.reset();
   practiceTracker.reset();
   recognizedTracker.reset();
-  recognizer.reset();
+  recognizer?.reset();
   brightness = null;
   lastHandAt = -Infinity;
   lastPrediction = null;
@@ -372,6 +399,7 @@ renderProgress();
 renderMode();
 renderRepeat();
 startVisit();
+initRecognizer();
 
 createCameraSession({
   video,
