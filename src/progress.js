@@ -87,6 +87,11 @@ export function createProgress(storage, { today = () => localDay() } = {}) {
       if (!practiced) s.skipped += 1;
       save();
     },
+    // Сбросить имя и весь прогресс (зона «Для родителей»).
+    reset() {
+      data = { name: '', letters: [], words: [], days: [], stats: {} };
+      save();
+    },
     summary() {
       return {
         letters: data.letters.length,
