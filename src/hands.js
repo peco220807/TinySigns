@@ -16,14 +16,15 @@ let filesetPromise = null;
 
 // Возвращает { landmarker, delegate }. Сначала пробует GPU, при ошибке — CPU.
 // forceCpu: true — сразу CPU (например, если GPU сломался во время работы).
-export async function createHandTracker({ forceCpu = false } = {}) {
+// numHands — сколько рук искать: 1 для букв, 2 для жестов слов.
+export async function createHandTracker({ forceCpu = false, numHands = 1 } = {}) {
   filesetPromise ??= FilesetResolver.forVisionTasks(WASM_PATH);
   const fileset = await filesetPromise;
   const create = (delegate) =>
     HandLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: MODEL_PATH, delegate },
       runningMode: 'VIDEO',
-      numHands: 1,
+      numHands,
     }).then((landmarker) => ({ landmarker, delegate }));
 
   if (!forceCpu) {
@@ -71,6 +72,21 @@ function strokeEdges(ctx, landmarks, edges, color, width) {
 // Рисует точки и связи руки. Координаты landmarks нормированы (0..1).
 // result — результат проверки: при OK рука зелёная, место ошибки выделяется
 // оранжевым и толще остальных линий (различимо не только по цвету).
+// Несколько рук (жесты слов): все одним цветом, без подсветки.
+export function drawHands(ctx, hands) {
+  const { width, height } = ctx.canvas;
+  ctx.clearRect(0, 0, width, height);
+  for (const landmarks of hands ?? []) {
+    strokeEdges(ctx, landmarks, HAND_CONNECTIONS, COLORS.base, 3);
+    ctx.fillStyle = COLORS.point;
+    for (const p of landmarks) {
+      ctx.beginPath();
+      ctx.arc(p.x * width, p.y * height, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
 export function drawHand(ctx, landmarks, result = null) {
   const { width, height } = ctx.canvas;
   ctx.clearRect(0, 0, width, height);

@@ -57,6 +57,7 @@
             </svg>
             <span class="hold-icon" aria-hidden="true">✋</span>
           </div>
+          <div id="sign-countdown" class="sign-countdown" aria-hidden="true" hidden></div>
         </div>
 
         <div class="model-result">
@@ -145,11 +146,26 @@
         </div>
 
         <!-- Слова: жесты целых слов (появятся после записи с носителем РЖЯ) -->
-        <div id="signs-mode" class="soon-panel" hidden>
-          <div class="soon-icon" aria-hidden="true">🤟</div>
+        <!-- Вкладка «Слова»: жесты целых слов. Тексты — SIGNS_TEXTS в src/texts.js. -->
+        <div id="signs-mode" hidden>
           <h3 id="signs-heading" class="section-title"></h3>
-          <p id="signs-text"></p>
-          <span id="signs-soon" class="soon-tag"></span>
+          <p id="signs-note" class="note"></p>
+          <div class="sign-stage">
+            <p id="sign-current" class="sign-current"></p>
+            <div id="sign-demo-box" class="sign-demo-box" hidden>
+              <canvas id="sign-demo" width="480" height="300" aria-hidden="true"></canvas>
+              <p id="sign-demo-note" class="note"></p>
+            </div>
+            <div class="controls sign-controls">
+              <button id="sign-record" type="button" class="big-button"></button>
+              <button id="sign-watch" type="button" class="secondary" aria-expanded="false" aria-controls="sign-demo-box"></button>
+            </div>
+            <p id="sign-status" class="sign-status" role="status" aria-live="polite"></p>
+          </div>
+
+          <h3 class="section-title"><span id="sign-album-heading"></span> <span id="sign-album-count" class="count"></span></h3>
+          <div id="sign-album" class="album signs-album" role="group"></div>
+          <p id="signs-info" class="note"></p>
         </div>
 
         <!-- Видеоуроки от преподавателей (снимем позже) -->

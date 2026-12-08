@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { HOME_TEXTS, REMINDER_TEXTS, describeChecks, shapeLabel } from '../src/texts.js';
+import { HOME_TEXTS, REMINDER_TEXTS, SIGNS_TEXTS, describeChecks, shapeLabel } from '../src/texts.js';
 
 // Все строки набора текстов; функции вызываются с примерными аргументами.
 function allStrings(texts) {
@@ -10,14 +10,14 @@ function allStrings(texts) {
 
 test('тексты главной: нет оценок правильности', () => {
   const banned = /правильн|верно|неверн|ошиб|молодец|отлично|успех|получилось/i;
-  for (const s of [...allStrings(HOME_TEXTS), ...allStrings(REMINDER_TEXTS)]) {
+  for (const s of [...allStrings(HOME_TEXTS), ...allStrings(REMINDER_TEXTS), ...allStrings(SIGNS_TEXTS)]) {
     assert.ok(!banned.test(s), `оценка в тексте: ${s}`);
   }
 });
 
 test('тексты главной: нет описаний формы руки и пальцев', () => {
   const shape = /пал(ец|ьц)|ладон|кулак|согн|выпрям|разогн|кисть/i;
-  for (const s of [...allStrings(HOME_TEXTS), ...allStrings(REMINDER_TEXTS)]) {
+  for (const s of [...allStrings(HOME_TEXTS), ...allStrings(REMINDER_TEXTS), ...allStrings(SIGNS_TEXTS)]) {
     assert.ok(!shape.test(s), `текст о форме руки: ${s}`);
   }
 });
@@ -62,4 +62,12 @@ test('describeChecks: пустые группы не выводятся', () => 
 test('shapeLabel: буква или название тестовой формы', () => {
   assert.equal(shapeLabel({ letter: 'В', title: 'Буква В' }), 'В');
   assert.equal(shapeLabel({ letter: null, title: 'Тест: кулак' }), 'Тест: кулак');
+});
+
+test('вкладка «Слова»: название жеста всегда в кавычках — это слово, а не оценка', () => {
+  assert.equal(SIGNS_TEXTS.result('верно', 71), 'Модель считает: «верно», 71%');
+  assert.equal(SIGNS_TEXTS.current('верно'), 'Слово: «верно»');
+  assert.equal(SIGNS_TEXTS.cheerNew('верно'), 'Новая наклейка: «верно»!');
+  assert.equal(SIGNS_TEXTS.cheerSaw('верно'), 'Модель узнала: «верно»!');
+  assert.match(SIGNS_TEXTS.info, /эксперимент/i);
 });

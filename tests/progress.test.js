@@ -72,11 +72,15 @@ test('progress: имя, буквы, слова и дни сохраняются 
   p.markLetterPracticed('А');
   day = '2026-12-07';
   p.markWordPassed('КОТ');
+  p.markSignRecognized('вода');
+  p.markSignRecognized('вода');
 
   const again = createProgress(createStorage(ls), { today: () => day });
   assert.equal(again.name, 'Аня');
-  assert.deepEqual(again.summary(), { letters: 1, words: 1, streak: 2 });
+  assert.deepEqual(again.summary(), { letters: 1, words: 1, signs: 1, streak: 2 });
   assert.ok(again.isLetterPracticed('А'));
+  assert.ok(again.isSignRecognized('вода'));
+  assert.ok(!again.isSignRecognized('стакан'));
   assert.ok(again.isWordPassed('КОТ'));
 });
 
@@ -85,11 +89,12 @@ test('progress: сброс стирает имя и прогресс, в том 
   const p = createProgress(createStorage(ls), { today: () => '2026-12-08' });
   p.setName('Аня');
   p.markLetterPracticed('А');
+  p.markSignRecognized('вода');
   p.recordVisit('М', { recognized: false, practiced: false });
   p.reset();
   const again = createProgress(createStorage(ls), { today: () => '2026-12-08' });
   assert.equal(again.name, '');
-  assert.deepEqual(again.summary(), { letters: 0, words: 0, streak: 0 });
+  assert.deepEqual(again.summary(), { letters: 0, words: 0, signs: 0, streak: 0 });
   assert.deepEqual(again.repeatList(), []);
 });
 

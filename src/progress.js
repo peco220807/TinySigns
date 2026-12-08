@@ -1,4 +1,5 @@
 // Прогресс ученика без DOM: имя, потренированные буквы, пройденные слова,
+// узнанные моделью жесты слов (вкладка «Слова»),
 // дни подряд и статистика для блока «Повторить». Хранится через storage.js.
 //
 // Статистика по букве (stats[буква]):
@@ -37,6 +38,7 @@ export function createProgress(storage, { today = () => localDay() } = {}) {
     name: '',
     letters: [],
     words: [],
+    signs: [],
     days: [],
     stats: {},
     ...storage.get('progress', {}),
@@ -79,6 +81,15 @@ export function createProgress(storage, { today = () => localDay() } = {}) {
       touchDay();
       save();
     },
+    // Модель узнала жест слова (наклейка в альбоме жестов).
+    markSignRecognized(word) {
+      if (!data.signs.includes(word)) data.signs = [...data.signs, word];
+      touchDay();
+      save();
+    },
+    isSignRecognized(word) {
+      return data.signs.includes(word);
+    },
     // Итог визита на букву: распознала ли её модель, тренировал ли ученик.
     recordVisit(letter, { recognized, practiced }) {
       const s = stat(letter);
@@ -89,13 +100,14 @@ export function createProgress(storage, { today = () => localDay() } = {}) {
     },
     // Сбросить имя и весь прогресс (зона «Для родителей»).
     reset() {
-      data = { name: '', letters: [], words: [], days: [], stats: {} };
+      data = { name: '', letters: [], words: [], signs: [], days: [], stats: {} };
       save();
     },
     summary() {
       return {
         letters: data.letters.length,
         words: data.words.length,
+        signs: data.signs.length,
         streak: streak(data.days, today()),
       };
     },

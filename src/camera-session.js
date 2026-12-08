@@ -6,6 +6,8 @@
 //     MediaPipe Hand Landmarker (landmarks, worldLandmarks, handedness),
 //     ctx — 2D-контекст разметки поверх видео, now — performance.now();
 //   onStop() — камера выключена или распознавание остановлено: очистить вывод.
+// Возвращает { stop, setNumHands(n) }: setNumHands — сколько рук искать
+// (1 — буквы, 2 — жесты слов), меняется без перезапуска камеры.
 
 import { startCamera, stopCamera } from './camera.js';
 import { createHandTracker } from './hands.js';
@@ -37,6 +39,7 @@ export function createCameraSession({ video, overlay, startBtn, stopBtn, statusE
   let running = false;
   let loopId = 0; // номер текущего цикла: старые циклы сами завершаются
   let lastVideoTime = -1;
+  let numHands = 1;
 
   function clear() {
     ctx.clearRect(0, 0, overlay.width, overlay.height);
@@ -78,7 +81,7 @@ export function createCameraSession({ video, overlay, startBtn, stopBtn, statusE
     }
 
     setStatus(statusEl, CAMERA_MESSAGES.switchingToCpu);
-    trackerPromise = createHandTracker({ forceCpu: true });
+    trackerPromise = createHandTracker({ forceCpu: true, numHands });
     await runTracker();
   }
 
@@ -122,7 +125,7 @@ export function createCameraSession({ video, overlay, startBtn, stopBtn, statusE
     stopBtn.disabled = false;
 
     setStatus(statusEl, CAMERA_MESSAGES.loadingModel);
-    trackerPromise ??= createHandTracker();
+    trackerPromise ??= createHandTracker({ numHands });
     await runTracker();
   });
 
@@ -136,5 +139,17 @@ export function createCameraSession({ video, overlay, startBtn, stopBtn, statusE
   // Освобождаем камеру при уходе со страницы.
   window.addEventListener('pagehide', stopAll);
 
-  return { stop: stopAll };
+  async function setNumHands(n) {
+    if (n === numHands) return;
+    numHands = n;
+    if (!trackerPromise) return; // модель ещё не создана: возьмёт numHands при создании
+    try {
+      const tracker = await trackerPromise;
+      await tracker.landmarker.setOptions({ numHands });
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  return { stop: stopAll, setNumHands };
 }
