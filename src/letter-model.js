@@ -69,18 +69,43 @@ export async function loadLetterModel(url = MODEL_URL) {
   return validateModel(await res.json());
 }
 
+// Тот же ответ MediaPipe, но с переставленными метками «левая / правая».
+// Нужно для проверки в режиме отладки: если камера помечает руку зеркально,
+// модель видит отражённую форму.
+export function swapHandedness(hand) {
+  const swap = { Left: 'Right', Right: 'Left' };
+  return {
+    ...hand,
+    handedness: hand.handedness?.map((cats) =>
+      cats.map((c) => ({ ...c, categoryName: swap[c.categoryName] ?? c.categoryName })),
+    ),
+  };
+}
+
 // Распознавание в реальном времени: вероятности усредняются за последние
 // smoothingFrames кадров с рукой, чтобы ответ не мигал.
+// Ответ: { letter, confidence, top, label } — top: три самые вероятные буквы
+// [{ letter, p }], label — метка руки MediaPipe, по которой строились признаки.
 export function createLetterRecognizer(model, { smoothingFrames = 8 } = {}) {
   let recent = [];
+  let swapHands = false;
   return {
     isStub: false,
     letters: model.letters,
+    // Режим отладки: переставлять метки «левая / правая» перед расчётом.
+    set swapHands(value) {
+      swapHands = Boolean(value);
+      recent = [];
+    },
+    get swapHands() {
+      return swapHands;
+    },
     reset() {
       recent = [];
     },
     recognize(hand) {
-      const x = hand ? handFeatures(hand) : null;
+      const input = hand && swapHands ? swapHandedness(hand) : hand;
+      const x = input ? handFeatures(input) : null;
       if (!x) {
         recent = [];
         return null;
@@ -88,9 +113,14 @@ export function createLetterRecognizer(model, { smoothingFrames = 8 } = {}) {
       recent.push(predictProba(model, x));
       if (recent.length > smoothingFrames) recent.shift();
       const avg = model.letters.map((_, c) => recent.reduce((s, p) => s + p[c], 0) / recent.length);
-      let best = 0;
-      for (let c = 1; c < avg.length; c++) if (avg[c] > avg[best]) best = c;
-      return { letter: model.letters[best], confidence: avg[best] };
+      const order = avg.map((p, c) => [p, c]).sort((a, b) => b[0] - a[0]);
+      const [best] = order;
+      return {
+        letter: model.letters[best[1]],
+        confidence: best[0],
+        top: order.slice(0, 3).map(([p, c]) => ({ letter: model.letters[c], p })),
+        label: input.handedness?.[0]?.[0]?.categoryName ?? null,
+      };
     },
   };
 }

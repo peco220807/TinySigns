@@ -93,16 +93,23 @@ test('progress: сброс стирает имя и прогресс, в том 
   assert.deepEqual(again.repeatList(), []);
 });
 
-test('progress: «Повторить» — нераспознанные и пропущенные буквы, по убыванию', () => {
+test('progress: «Повторить» — буквы, которые модель чаще не распознавала, по убыванию', () => {
   const p = createProgress(createStorage(null));
   p.recordVisit('А', { recognized: true, practiced: true });
   p.recordVisit('М', { recognized: false, practiced: true });
   p.recordVisit('М', { recognized: false, practiced: true });
   p.recordVisit('Т', { recognized: false, practiced: false });
   p.recordVisit('Б', { recognized: true, practiced: false });
+  // К: один раз не распознана, один раз распознана — поровну, не в списке.
+  p.recordVisit('К', { recognized: false, practiced: true });
+  p.recordVisit('К', { recognized: true, practiced: true });
+  // О: дважды не распознана, один раз распознана — в списке.
+  p.recordVisit('О', { recognized: false, practiced: true });
+  p.recordVisit('О', { recognized: false, practiced: true });
+  p.recordVisit('О', { recognized: true, practiced: true });
   assert.deepEqual(
     p.repeatList().map((x) => x.letter),
-    ['М', 'Т', 'Б'],
+    ['М', 'О', 'Т'],
   );
   assert.deepEqual(p.repeatList(1).map((x) => x.letter), ['М']);
 });

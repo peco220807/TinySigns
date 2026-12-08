@@ -1,5 +1,5 @@
-// Главная страница: приветствие, прогресс, режимы «Буквы» и «Слова»,
-// камера с результатом модели в реальном времени, персонаж Тинка, альбом
+// Главная страница: приветствие, прогресс, вкладки «Буквы», «Слова по
+// буквам», «Слова» (анонс) и «Видеоуроки» (анонс), камера с результатом модели в реальном времени, персонаж Тинка, альбом
 // наклеек, блок «Повторить» и зона «Для родителей».
 // Приложение не оценивает правильность жеста: страница показывает только,
 // что считает модель, и напоминания о камере и положении руки. Наклейка —
@@ -24,11 +24,14 @@ import {
   MODEL_MIN_CONFIDENCE,
   MODEL_RESULT_UPDATE_MS,
   MODEL_SMOOTHING_FRAMES,
+  RECOGNITION_REARM_MS,
   REMINDERS,
   SUCCESS_HOLD_MS,
 } from './config.js';
 
 const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const DEBUG = params.has('debug'); // ?debug — панель отладки модели
 
 // Наклейки альбома: по одной на букву (только украшение, без смысла для жеста).
 const STICKERS = [...'🦊🐻🐼🐨🐯🦁🐸🐵🐧🐤🦉🐙🦋🐞🐢🐳🦄🐰🐱🐶🌈⭐🍓🍉🚀'];
@@ -63,7 +66,7 @@ const words = WORDS.filter((w) => {
 // --- Состояние тренировки --------------------------------------------------
 
 const state = {
-  mode: 'letters',
+  mode: 'letters', // letters | words (слова по буквам) | signs (слова) | video
   letterIndex: 0,
   wordIndex: 0,
   wordPos: 0, // номер текущей буквы в слове; = длине слова — слово пройдено
@@ -77,6 +80,7 @@ const recognizedTracker = createSuccessTracker(SUCCESS_HOLD_MS); // модель
 
 function currentTarget() {
   if (state.mode === 'letters') return STATIC_LETTERS[state.letterIndex];
+  if (state.mode !== 'words') return null; // «Слова» и «Видеоуроки» — без цели
   const word = words[state.wordIndex];
   return word?.[state.wordPos] ?? null;
 }
@@ -96,7 +100,9 @@ function startVisit() {
   practiceTracker.reset();
   recognizedTracker.reset();
   holdSince = null;
+  lastSeesAt = -Infinity;
   recognizer?.reset();
+  renderTargetHint(null);
 }
 
 // Модель букв (public/models/letter-model.json). Адрес ?stub — заглушка для
@@ -106,13 +112,14 @@ let recognizer = null;
 let modelState = 'loading'; // loading | ready | failed
 
 async function initRecognizer() {
-  if (new URLSearchParams(location.search).has('stub')) {
+  if (params.has('stub')) {
     recognizer = createStubRecognizer({ getTarget: currentTarget });
     modelState = 'ready';
     return;
   }
   try {
     recognizer = createLetterRecognizer(await loadLetterModel(), { smoothingFrames: MODEL_SMOOTHING_FRAMES });
+    recognizer.swapHands = $('debug-swap').checked;
     modelState = 'ready';
   } catch (err) {
     console.error(err);
@@ -281,21 +288,55 @@ function advanceWord(letter) {
 
 // --- Переключение режимов ---------------------------------------------------
 
+// --- Вкладки «Слова» и «Видеоуроки»: пока анонсы ----------------------------
+
+const VIDEO_LESSONS = 3; // карточки-заглушки, видео снимем позже
+
+function renderVideoList() {
+  $('video-list').replaceChildren(
+    ...Array.from({ length: VIDEO_LESSONS }, (_, i) => {
+      const card = document.createElement('div');
+      card.className = 'video-card';
+      card.innerHTML =
+        '<button type="button" class="video-play" disabled><span aria-hidden="true">▶</span></button>' +
+        '<span class="video-title"></span><span class="soon-tag"></span>';
+      const play = card.querySelector('.video-play');
+      play.setAttribute('aria-label', T.videoPlay);
+      play.title = T.videoPlay;
+      card.querySelector('.video-title').textContent = T.videoLesson(i + 1);
+      card.querySelector('.soon-tag').textContent = T.videoSoon;
+      return card;
+    }),
+  );
+}
+
+function selectInfoMode(mode) {
+  state.mode = mode;
+  renderMode();
+  startVisit(); // цели нет: визит не начинается
+}
+
+// --- Переключение режимов ---------------------------------------------------
+
+const MODE_PANELS = { letters: 'letters-mode', words: 'words-mode', signs: 'signs-mode', video: 'video-mode' };
+
 function renderMode() {
-  $('letters-mode').hidden = state.mode !== 'letters';
-  $('words-mode').hidden = state.mode !== 'words';
+  for (const [mode, id] of Object.entries(MODE_PANELS)) $(id).hidden = state.mode !== mode;
   for (const b of $('mode-switch').querySelectorAll('button')) {
     b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode));
   }
   if (state.mode === 'letters') renderLetters();
-  else renderWord();
+  else if (state.mode === 'words') renderWord();
+  renderTargetHint(lastPrediction);
 }
 
 for (const b of $('mode-switch').querySelectorAll('button')) {
   b.addEventListener('click', () => {
-    if (b.dataset.mode === state.mode) return;
-    if (b.dataset.mode === 'letters') selectLetter(STATIC_LETTERS[state.letterIndex]);
-    else selectWord(state.wordIndex);
+    const mode = b.dataset.mode;
+    if (mode === state.mode) return;
+    if (mode === 'letters') selectLetter(STATIC_LETTERS[state.letterIndex]);
+    else if (mode === 'words') selectWord(state.wordIndex);
+    else selectInfoMode(mode);
   });
 }
 
@@ -329,6 +370,7 @@ let lastResultAt = -Infinity;
 let lastHandAt = -Infinity;
 let lastPrediction = null;
 let holdSince = null;
+let lastSeesAt = -Infinity;
 let cameraOn = false;
 
 function measureBrightness(now) {
@@ -350,6 +392,33 @@ function showModelResult(prediction, now) {
   const percent = prediction ? Math.round(prediction.confidence * 100) : 0;
   $('model-result').textContent = prediction ? T.modelResult(prediction.letter, percent) : T.modelNoResult;
   bar.style.width = `${percent}%`;
+  renderTargetHint(prediction);
+  renderDebug(prediction);
+}
+
+// Подсказка «Нужна: О · Модель видит: Е» — только факты, без оценки жеста.
+function renderTargetHint(prediction) {
+  const target = currentTarget();
+  $('target-hint').hidden = !target;
+  if (!target) return;
+  $('target-need').textContent = T.targetNeed(target);
+  const sees = cameraOn && modelState === 'ready' && prediction ? T.targetSees(prediction.letter) : '';
+  $('target-sees').textContent = sees;
+  $('target-sees').hidden = !sees;
+}
+
+// Панель ?debug: три самые вероятные буквы и метка руки MediaPipe.
+function renderDebug(prediction) {
+  if (!DEBUG) return;
+  const top = prediction?.top ?? (prediction ? [{ letter: prediction.letter, p: prediction.confidence }] : []);
+  $('debug-top').replaceChildren(
+    ...top.map(({ letter, p }) => {
+      const li = document.createElement('li');
+      li.textContent = `${letter} — ${Math.round(p * 100)}%`;
+      return li;
+    }),
+  );
+  $('debug-hand').textContent = T.debugHand(prediction?.label);
 }
 
 // Кольцо удержания: сколько модель подряд видит нужную букву; полное
@@ -392,6 +461,12 @@ function onFrame(result, ctx, now) {
   const sees = prediction?.letter === visit.letter && prediction.confidence >= MODEL_MIN_CONFIDENCE;
   showHold(sees, now);
 
+  // Повторная реакция: после распознавания модель перестала видеть букву
+  // дольше RECOGNITION_REARM_MS — следующее распознавание снова засчитается
+  // (наклейка уже есть, поэтому Тинка просто скажет, что модель увидела букву).
+  if (sees) lastSeesAt = now;
+  else if (visit.recognized && now - lastSeesAt > RECOGNITION_REARM_MS) recognizedTracker.reset();
+
   // Рука в кадре нужное время — ученик пробовал (для «Повторить»: не пропуск).
   if (practiceTracker.push(handPresent, now)) visit.practiced = true;
 
@@ -433,6 +508,7 @@ function onStop() {
   showHold(false, 0);
   $('model-result').textContent = '';
   $('confidence-bar').style.width = '0%';
+  renderDebug(null);
   mascot.setBase('idle', T.mascotStart);
   startVisit(); // итог текущего визита записывается, начинается новый
 }
@@ -469,6 +545,16 @@ function fillStaticTexts() {
   $('mode-switch').setAttribute('aria-label', T.modesLabel);
   $('mode-switch').querySelector('[data-mode="letters"]').textContent = T.modeLetters;
   $('mode-switch').querySelector('[data-mode="words"]').textContent = T.modeWords;
+  $('mode-switch').querySelector('[data-mode="signs"]').textContent = T.modeSigns;
+  $('mode-switch').querySelector('[data-mode="video"]').textContent = T.modeVideo;
+  set('signs-heading', T.signsHeading);
+  set('signs-text', T.signsText);
+  set('signs-soon', T.signsSoon);
+  set('video-heading', T.videoHeading);
+  set('video-text', T.videoText);
+  set('debug-heading', T.debugHeading);
+  set('debug-top-label', T.debugTop);
+  set('debug-swap-label', T.debugSwap);
   set('letters-prompt', T.lettersPrompt);
   set('next-letter-text', T.nextLetter);
   $('next-letter').title = T.nextLetter;
@@ -510,7 +596,14 @@ $('model-info-toggle').addEventListener('click', () => {
   $('model-info-toggle').setAttribute('aria-expanded', String(open));
 });
 
+$('model-debug').hidden = !DEBUG;
+$('debug-swap').addEventListener('change', (e) => {
+  if (recognizer && 'swapHands' in recognizer) recognizer.swapHands = e.target.checked;
+  lastPrediction = null;
+});
+
 fillStaticTexts();
+renderVideoList();
 renderGreeting();
 renderProgress();
 renderMode();

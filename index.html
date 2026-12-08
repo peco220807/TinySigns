@@ -57,6 +57,16 @@
                   aria-expanded="false" aria-controls="model-info">i</button>
         </div>
         <div class="confidence" aria-hidden="true"><div id="confidence-bar" class="confidence-bar"></div></div>
+        <p id="target-hint" class="target-hint"><span id="target-need" class="need"></span><span id="target-sees" class="sees"></span></p>
+
+        <!-- Режим отладки (?debug): три самые вероятные буквы и метка руки -->
+        <section id="model-debug" class="model-debug" hidden>
+          <h3 id="debug-heading"></h3>
+          <p id="debug-top-label" class="note"></p>
+          <ol id="debug-top"></ol>
+          <p id="debug-hand"></p>
+          <label class="debug-swap"><input id="debug-swap" type="checkbox"> <span id="debug-swap-label"></span></label>
+        </section>
         <p id="model-info" class="note model-info" hidden></p>
 
         <div class="controls">
@@ -95,6 +105,8 @@
         <div id="mode-switch" class="tabs" role="group">
           <button type="button" data-mode="letters" aria-pressed="true"></button>
           <button type="button" data-mode="words" aria-pressed="false"></button>
+          <button type="button" data-mode="signs" aria-pressed="false"></button>
+          <button type="button" data-mode="video" aria-pressed="false"></button>
         </div>
 
         <div id="letters-mode">
@@ -121,6 +133,21 @@
             <button id="skip-word" type="button" class="secondary"></button>
             <button id="next-word" type="button" class="big-button" hidden></button>
           </div>
+        </div>
+
+        <!-- Слова: жесты целых слов (появятся после записи с носителем РЖЯ) -->
+        <div id="signs-mode" class="soon-panel" hidden>
+          <div class="soon-icon" aria-hidden="true">🤟</div>
+          <h3 id="signs-heading" class="section-title"></h3>
+          <p id="signs-text"></p>
+          <span id="signs-soon" class="soon-tag"></span>
+        </div>
+
+        <!-- Видеоуроки от преподавателей (снимем позже) -->
+        <div id="video-mode" hidden>
+          <h3 id="video-heading" class="section-title"></h3>
+          <p id="video-text" class="note"></p>
+          <div id="video-list" class="video-list"></div>
         </div>
 
         <section id="repeat" class="repeat" aria-labelledby="repeat-heading">
