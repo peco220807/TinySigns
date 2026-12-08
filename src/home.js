@@ -6,7 +6,7 @@
 // когда модель распознала нужную букву.
 
 import { createCameraSession, CAMERA_MESSAGES, setStatus } from './camera-session.js';
-import { drawHand } from './hands.js';
+import { drawHand, drawHands } from './hands.js';
 import { createStorage } from './storage.js';
 import { createProgress } from './progress.js';
 import { createStubRecognizer } from './recognizer-stub.js';
@@ -18,7 +18,8 @@ import { baseMood, createMascot } from './mascot.js';
 import { createConfetti } from './confetti.js';
 import { STATIC_LETTERS, isHardLetter, isValidWord } from './letters.js';
 import { WORDS } from './words.js';
-import { HOME_TEXTS as T, PWA_TEXTS, REMINDER_TEXTS } from './texts.js';
+import { HOME_TEXTS as T, PWA_TEXTS, REMINDER_TEXTS, SIGNS_TEXTS } from './texts.js';
+import { createSignsTab } from './signs-tab.js';
 import { initPwa } from './pwa.js';
 import {
   HAND_LOST_GRACE_MS,
@@ -38,6 +39,7 @@ const DEBUG = params.has('debug'); // ?debug — панель отладки м�
 const STICKERS = [...'🦊🐻🐼🐨🐯🦁🐸🐵🐧🐤🦉🐙🦋🐞🐢🐳🦄🐰🐱🐶🌈⭐🍓🍉🚀'];
 const stickerFor = (letter) => STICKERS[STATIC_LETTERS.indexOf(letter) % STICKERS.length];
 
+let camera = null; // createCameraSession, см. конец файла
 const confetti = createConfetti($('confetti'));
 const mascot = createMascot($('mascot'), $('mascot-bubble'));
 
@@ -153,8 +155,9 @@ function renderProgress() {
   items.querySelector('.flame').style.setProperty('--flame', String(Math.min(1 + s.streak * 0.12, 2)));
   $('album-count').textContent = T.albumCount(s.letters, STATIC_LETTERS.length);
 
+  const signLines = signsTab?.total ? [T.progressSigns(s.signs, signsTab.total)] : [];
   $('parents-progress').replaceChildren(
-    ...[T.progressLetters(s.letters), T.progressWords(s.words), T.progressStreak(s.streak)].map((text) => {
+    ...[T.progressLetters(s.letters), T.progressWords(s.words), ...signLines, T.progressStreak(s.streak)].map((text) => {
       const li = document.createElement('li');
       li.textContent = text;
       return li;
@@ -317,11 +320,30 @@ function selectInfoMode(mode) {
   startVisit(); // цели нет: визит не начинается
 }
 
+// --- Вкладка «Слова»: жесты целых слов (src/signs-tab.js) -------------------
+
+const signsTab = createSignsTab({
+  $,
+  progress,
+  mascot,
+  burstAt,
+  isCameraOn: () => cameraOn,
+  onProgress: renderProgress,
+  debug: DEBUG,
+});
+
 // --- Переключение режимов ---------------------------------------------------
 
 const MODE_PANELS = { letters: 'letters-mode', words: 'words-mode', signs: 'signs-mode', video: 'video-mode' };
 
+let shownMode = null;
+
 function renderMode() {
+  if (shownMode === 'signs' && state.mode !== 'signs') signsTab.leave();
+  if (state.mode === 'signs' && shownMode !== 'signs') signsTab.enter();
+  shownMode = state.mode;
+  // Жесты слов — две руки; буквы — одна, чтобы вторая рука не мешала модели букв.
+  camera?.setNumHands(state.mode === 'signs' ? 2 : 1);
   for (const [mode, id] of Object.entries(MODE_PANELS)) $(id).hidden = state.mode !== mode;
   for (const b of $('mode-switch').querySelectorAll('button')) {
     b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode));
@@ -433,8 +455,40 @@ function showHold(active, now) {
   $('hold').classList.toggle('active', part > 0);
 }
 
+// Вкладка «Слова»: обе руки на разметке, строка результата — ответ модели слов.
+function onSignsFrame(result, ctx, now) {
+  drawHands(ctx, result.landmarks);
+  const landmarks = result.landmarks[0] ?? null;
+  measureBrightness(now);
+  const code = reminders.push({ landmarks, brightness }, now);
+  const reminder = reminderStabilizer.push(code ?? 'NONE', code, now);
+  const shown = signsTab.onFrame(result, now, video);
+  if (!signsTab.recording) {
+    mascot.setBase(baseMood({ cameraOn, reminder }), reminder ? REMINDER_TEXTS[reminder] : T.mascotWatching);
+  }
+  if (now - lastResultAt < MODEL_RESULT_UPDATE_MS) return;
+  lastResultAt = now;
+  $('model-result').textContent = shown?.text ?? '';
+  $('confidence-bar').style.width = `${Math.round((shown?.confidence ?? 0) * 100)}%`;
+  if (DEBUG) {
+    const lines = signsTab.debugLines();
+    $('debug-top').replaceChildren(
+      ...(lines?.top ?? []).map((text) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        return li;
+      }),
+    );
+    $('debug-hand').textContent = lines?.threshold ?? '';
+  }
+}
+
 function onFrame(result, ctx, now) {
   cameraOn = true;
+  if (state.mode === 'signs') {
+    onSignsFrame(result, ctx, now);
+    return;
+  }
   const landmarks = result.landmarks[0] ?? null;
   drawHand(ctx, landmarks);
 
@@ -498,6 +552,7 @@ function onFrame(result, ctx, now) {
 
 function onStop() {
   cameraOn = false;
+  signsTab.onStop();
   reminders.reset();
   reminderStabilizer.reset();
   practiceTracker.reset();
@@ -548,9 +603,13 @@ function fillStaticTexts() {
   $('mode-switch').querySelector('[data-mode="words"]').textContent = T.modeWords;
   $('mode-switch').querySelector('[data-mode="signs"]').textContent = T.modeSigns;
   $('mode-switch').querySelector('[data-mode="video"]').textContent = T.modeVideo;
-  set('signs-heading', T.signsHeading);
-  set('signs-text', T.signsText);
-  set('signs-soon', T.signsSoon);
+  set('signs-heading', SIGNS_TEXTS.heading);
+  set('signs-note', SIGNS_TEXTS.note);
+  set('sign-demo-note', SIGNS_TEXTS.demoNote);
+  set('sign-record', SIGNS_TEXTS.record);
+  set('sign-watch', SIGNS_TEXTS.watch);
+  set('sign-album-heading', SIGNS_TEXTS.albumHeading);
+  set('signs-info', SIGNS_TEXTS.info);
   set('video-heading', T.videoHeading);
   set('video-text', T.videoText);
   set('debug-heading', T.debugHeading);
@@ -620,7 +679,7 @@ initPwa({
   install: { button: $('install-app'), hint: $('install-hint') },
 });
 
-createCameraSession({
+camera = createCameraSession({
   video,
   overlay: $('overlay'),
   startBtn: $('start'),

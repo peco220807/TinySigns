@@ -15,7 +15,7 @@
 // падает, если модель обновили, а это значение — нет. От него зависит имя
 // кэша, поэтому новая модель попадает в кэш вместе с новой версией.
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const MODEL_SHA256 = '47538320e0ff';
 const CACHE = `tinysigns-${VERSION}-${MODEL_SHA256}`;
 const NETWORK_TIMEOUT_MS = 3000;
@@ -29,6 +29,7 @@ const APP_FILES = [
   'public/icons/icon-512.png',
   'public/icons/apple-touch-icon.png',
   'public/models/letter-model.json',
+  'public/models/word-demo.json',
   'public/models/word-model.json',
   'public/vendor/mediapipe/vision_bundle.js',
   'public/vendor/mediapipe/wasm/vision_wasm_internal.js',
@@ -56,6 +57,10 @@ const APP_FILES = [
   'src/recognizer-stub.js',
   'src/reminders.js',
   'src/shapes.js',
+  'src/sign-demo.js',
+  'src/sign-recorder.js',
+  'src/signs-tab.js',
+  'src/signs.js',
   'src/stable.js',
   'src/storage.js',
   'src/styles.css',
