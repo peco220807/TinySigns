@@ -19,7 +19,7 @@ const HOME_TEXTS_RU = {
   appName: 'TinySigns',
   greeting: (name) => `Привет, ${name}!`,
   greetingNoName: 'Привет!',
-  tagline: 'Учим дактильную азбуку вместе с Тони',
+  tagline: 'Учим жестовый язык и дактильную азбуку вместе с Тони',
   nameLabel: 'Как тебя зовут?',
   nameSave: 'Готово',
   privacy:

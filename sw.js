@@ -15,7 +15,7 @@
 // падает, если модель обновили, а это значение — нет. От него зависит имя
 // кэша, поэтому новая модель попадает в кэш вместе с новой версией.
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 const MODEL_SHA256 = '47538320e0ff';
 const CACHE = `tinysigns-${VERSION}-${MODEL_SHA256}`;
 const NETWORK_TIMEOUT_MS = 3000;

@@ -12,7 +12,7 @@ export const HOME_TEXTS_KK = {
   appName: 'TinySigns',
   greeting: (name) => `Сәлем, ${name}!`,
   greetingNoName: 'Сәлем!',
-  tagline: 'Тонимен бірге дактиль әліпбиін үйренеміз',
+  tagline: 'Тонимен бірге ымдау тілі мен дактиль әліпбиін үйренеміз',
   nameLabel: 'Атың кім?',
   nameSave: 'Дайын',
   privacy:
