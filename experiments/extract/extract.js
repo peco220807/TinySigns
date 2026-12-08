@@ -19,6 +19,20 @@ const landmarker = await HandLandmarker.createFromOptions(fileset, {
   numHands: 1, // как в приложении
 });
 
+// Для жестов слов — обе руки. Создаётся при первом запросе.
+let twoHands = null;
+async function twoHandLandmarker() {
+  twoHands ??= await HandLandmarker.createFromOptions(fileset, {
+    baseOptions: {
+      modelAssetPath: new URL('models/hand_landmarker.task', VENDOR).href,
+      delegate: 'CPU',
+    },
+    runningMode: 'IMAGE',
+    numHands: 2,
+  });
+  return twoHands;
+}
+
 const round = (v) => Math.round(v * 1e5) / 1e5;
 const pack = (points) => points.map((p) => [round(p.x), round(p.y), round(p.z)]);
 
@@ -90,7 +104,9 @@ function once(target, event) {
 
 // url — адрес видео; кадры берутся равномерно на отрезке [from, to] длительности.
 // crops: true — если во всём кадре руки нет, искать во фрагментах.
-window.extractVideo = async (url, { frames = 8, from = 0.15, to = 0.85, crops = false } = {}) => {
+// fps — вместо frames: столько кадров в секунду (для жестов слов).
+// hands: 2 — обе руки; в кадре вместо hand — массив hands.
+window.extractVideo = async (url, { frames = 8, from = 0.15, to = 0.85, crops = false, fps = 0, hands = 1 } = {}) => {
   const video = document.createElement('video');
   video.muted = true;
   video.preload = 'auto';
@@ -98,12 +114,26 @@ window.extractVideo = async (url, { frames = 8, from = 0.15, to = 0.85, crops = 
   await once(video, 'loadeddata');
 
   const duration = video.duration;
+  if (fps) frames = Math.max(1, Math.round(duration * (to - from) * fps));
+  const detector = hands === 2 ? await twoHandLandmarker() : landmarker;
   const out = [];
   for (let i = 0; i < frames; i++) {
     const t = duration * (from + ((to - from) * (i + 0.5)) / frames);
     video.currentTime = t;
     await once(video, 'seeked');
-    const r = landmarker.detect(video);
+    const r = detector.detect(video);
+    if (hands === 2) {
+      out.push({
+        t: round(t),
+        hands: r.landmarks.map((points, k) => ({
+          label: r.handedness[k][0].categoryName,
+          score: round(r.handedness[k][0].score),
+          world: pack(r.worldLandmarks[k]),
+          image: pack(points),
+        })),
+      });
+      continue;
+    }
     let hand = r.landmarks.length
       ? {
           label: r.handedness[0][0].categoryName,

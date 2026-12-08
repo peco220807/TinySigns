@@ -5,6 +5,7 @@
 //   node experiments/extract/extract_landmarks.mjs bukva         # data/external/bukva
 //   node experiments/extract/extract_landmarks.mjs bukva-crops   # второй проход: видео без руки
 //   node experiments/extract/extract_landmarks.mjs samples-test  # samples/test
+//   node experiments/extract/extract_landmarks.mjs samples-words # samples/words (жесты слов)
 // Параметры: --limit N (первые N видео), --chrome <путь к chrome.exe>.
 //
 // Результат: experiments/output/landmarks_<источник>.jsonl, одна строка на видео.
@@ -33,6 +34,8 @@ const SOURCES = {
   // одном кадре; ищем её во фрагментах кадра.
   'bukva-crops': { frames: 8, from: 0.15, to: 0.85, crops: true, list: listBukvaNoHand },
   'samples-test': { frames: 30, from: 0.02, to: 0.98, list: listSamplesTest },
+  // Жесты слов — движение: все кадры с частотой 15 в секунду, обе руки.
+  'samples-words': { fps: 15, from: 0, to: 1, hands: 2, list: listSamplesWords },
 };
 
 function listBukva() {
@@ -81,6 +84,17 @@ function listSamplesTest() {
       split: 'samples-test',
       file: `samples/test/${f}`,
     }));
+}
+
+function listSamplesWords() {
+  // Имена файлов: <слово>_<дубль>.mp4, например вода_1.mp4. Один человек.
+  return readdirSync(path.join(ROOT, 'samples/words'))
+    .filter((f) => /^[а-яё]+_\d+\.mp4$/.test(f))
+    .sort()
+    .map((f) => {
+      const [, word, take] = f.match(/^([а-яё]+)_(\d+)\.mp4$/);
+      return { id: f.replace(/\.mp4$/, ''), label: word, take: Number(take), user: 'developer', split: 'samples-words', file: `samples/words/${f}` };
+    });
 }
 
 function arg(name, fallback) {
@@ -257,7 +271,10 @@ async function main() {
     };
     await loadPage();
 
-    const opts = JSON.stringify({ frames: source.frames, from: source.from, to: source.to, crops: !!source.crops });
+    const opts = JSON.stringify({
+      frames: source.frames, from: source.from, to: source.to, crops: !!source.crops,
+      fps: source.fps ?? 0, hands: source.hands ?? 1,
+    });
     const started = Date.now();
     let noHand = 0;
     for (const [k, v] of todo.entries()) {
@@ -272,7 +289,7 @@ async function main() {
         });
         const r = await Promise.race([evaluate(`window.extractVideo(${JSON.stringify(url)}, ${opts})`), timeout]);
         record = { ...v, source: sourceName, ...r };
-        if (r.frames.every((f) => !f.hand)) noHand += 1;
+        if (r.frames.every((f) => !f.hand && !f.hands?.length)) noHand += 1;
       } catch (err) {
         record = { ...v, source: sourceName, error: String(err.message ?? err) };
       } finally {

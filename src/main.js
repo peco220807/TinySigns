@@ -9,6 +9,7 @@ import { feedbackText } from './feedback.js';
 import { SHAPES, lessonShapes } from './shapes.js';
 import { createStabilizer } from './stable.js';
 import { initLessonUI } from './lesson-ui.js';
+import { initPwa } from './pwa.js';
 
 const handStatusEl = document.getElementById('hand-status');
 const updateDebug = initDebugPanel(document.getElementById('debug'));
@@ -68,3 +69,6 @@ createCameraSession({
     lessonUI.resetHold();
   },
 });
+
+// Урок тоже работает без интернета: тот же service worker.
+initPwa();

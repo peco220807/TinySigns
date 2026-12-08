@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TinySigns — дактиль РЖЯ</title>
   <link rel="stylesheet" href="src/styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#7c5cff">
+  <link rel="icon" href="public/icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="public/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="TinySigns">
 </head>
 <body class="home">
   <!-- Главная страница. Все тексты задаются из src/texts.js (HOME_TEXTS). -->
@@ -33,6 +38,10 @@
         <button id="name-save" type="submit"></button>
       </form>
       <p id="storage-warning" class="warning" role="status" hidden></p>
+      <p id="offline-status" class="offline-status" role="status" hidden></p>
+      <p id="update-bar" class="update-bar" role="status" hidden>
+        <span id="update-text"></span> <button id="update-button" type="button"></button>
+      </p>
     </section>
 
     <div class="play">
@@ -172,6 +181,10 @@
     <p id="parents-model-info" class="note"></p>
     <h3 id="parents-privacy-heading"></h3>
     <p id="privacy"></p>
+    <h3 id="install-heading"></h3>
+    <p id="install-text"></p>
+    <p id="install-hint" class="note"></p>
+    <button id="install-app" type="button" hidden></button>
     <div class="controls">
       <button id="reset-progress" type="button" class="danger"></button>
       <button id="parents-close" type="button"></button>
