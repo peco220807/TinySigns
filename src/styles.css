@@ -122,13 +122,10 @@ button.secondary { background: #fff; color: #2457d6; box-shadow: inset 0 0 0 2px
 }
 .brand { display: flex; align-items: center; gap: 0.5rem; margin-right: auto; }
 .brand-logo {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 2.6rem;
   height: 2.6rem;
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--violet), var(--pink));
-  font-size: 1.4rem;
   box-shadow: 0 6px 14px rgb(124 92 255 / 0.35);
 }
 .brand-name { font-size: 1.5rem; font-weight: 900; letter-spacing: -0.02em; }
