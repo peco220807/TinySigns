@@ -67,7 +67,7 @@ export function createProgress(storage, { today = () => localDay() } = {}) {
       data.name = String(name).trim().slice(0, 40);
       save();
     },
-    // Ученик показывал руку на этой букве нужное время.
+    // Модель распознала букву (наклейка в альбоме).
     markLetterPracticed(letter) {
       if (!data.letters.includes(letter)) data.letters = [...data.letters, letter];
       touchDay();

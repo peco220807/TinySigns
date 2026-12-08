@@ -2,8 +2,8 @@
 // камера с результатом модели в реальном времени, персонаж Тинка, альбом
 // наклеек, блок «Повторить» и зона «Для родителей».
 // Приложение не оценивает правильность жеста: страница показывает только,
-// что считает модель, и напоминания о камере и положении руки. Награды —
-// за старание: наклейка за то, что рука была в кадре.
+// что считает модель, и напоминания о камере и положении руки. Наклейка —
+// когда модель распознала нужную букву.
 
 import { createCameraSession, CAMERA_MESSAGES, setStatus } from './camera-session.js';
 import { drawHand } from './hands.js';
@@ -352,8 +352,8 @@ function showModelResult(prediction, now) {
   bar.style.width = `${percent}%`;
 }
 
-// Кольцо удержания: в «Буквах» — сколько рука в кадре, в «Словах» — сколько
-// модель видит нужную букву; полное кольцо — SUCCESS_HOLD_MS.
+// Кольцо удержания: сколько модель подряд видит нужную букву; полное
+// кольцо — SUCCESS_HOLD_MS, тогда буква засчитывается.
 function showHold(active, now) {
   if (!active) holdSince = null;
   else holdSince ??= now;
@@ -390,26 +390,33 @@ function onFrame(result, ctx, now) {
   }
   visit.seen = true;
   const sees = prediction?.letter === visit.letter && prediction.confidence >= MODEL_MIN_CONFIDENCE;
-  showHold(state.mode === 'letters' ? handPresent : sees, now);
+  showHold(sees, now);
 
-  if (practiceTracker.push(handPresent, now)) {
-    visit.practiced = true;
-    const isNew = !progress.isLetterPracticed(visit.letter);
-    progress.markLetterPracticed(visit.letter);
-    renderProgress();
-    if (state.mode === 'letters') renderLetters();
-    if (isNew) {
-      mascot.celebrate(T.cheerSticker(visit.letter));
-      const cell = album.querySelector(`[data-letter="${visit.letter}"]`);
-      cell?.classList.add('new');
-      if (cell && state.mode === 'letters') burstAt(cell, 40);
-    }
-  }
+  // Рука в кадре нужное время — ученик пробовал (для «Повторить»: не пропуск).
+  if (practiceTracker.push(handPresent, now)) visit.practiced = true;
 
+  // Буква засчитывается и даёт наклейку, только когда модель распознала её
+  // с уверенностью не ниже MODEL_MIN_CONFIDENCE SUCCESS_HOLD_MS подряд.
   if (recognizedTracker.push(sees, now)) {
+    const letter = visit.letter;
     visit.recognized = true;
-    if (state.mode === 'words') advanceWord(visit.letter);
-    else if (!mascot.celebrating) mascot.celebrate(T.cheerModelSaw(visit.letter), 1200);
+    const isNew = !progress.isLetterPracticed(letter);
+    progress.markLetterPracticed(letter);
+    renderProgress();
+    const cell = album.querySelector(`[data-letter="${letter}"]`);
+    if (isNew) cell?.classList.add('new');
+
+    if (state.mode === 'words') {
+      advanceWord(letter);
+      return;
+    }
+    renderLetters();
+    if (isNew) {
+      mascot.celebrate(T.cheerSticker(letter));
+      if (cell) burstAt(cell, 40);
+    } else {
+      mascot.celebrate(T.cheerModelSaw(letter), 1200);
+    }
   }
 }
 
