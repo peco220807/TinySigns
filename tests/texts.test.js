@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { HOME_TEXTS, REMINDER_TEXTS, SIGNS_TEXTS, describeChecks, shapeLabel } from '../src/texts.js';
+import { HOME_TEXTS, REMINDER_TEXTS, SIGNS_TEXTS } from '../src/texts.js';
 
 // Все строки набора текстов; функции вызываются с примерными аргументами.
 function allStrings(texts) {
@@ -35,33 +35,6 @@ test('главная: бейдж «Эксперимент» в разметке 
   assert.ok(!/hidden|display:\s*none|aria-hidden/.test(tag), `бейдж скрыт: ${tag}`);
   const js = readFileSync(new URL('../src/home.js', import.meta.url), 'utf8');
   assert.ok(!/badge[^\n]*(hidden|remove|display)/i.test(js), 'home.js не должен скрывать бейдж');
-});
-import { SHAPES } from '../src/shapes.js';
-
-test('describeChecks: поворот ладони и группы пальцев', () => {
-  const lines = describeChecks({
-    palm: 'side',
-    fingers: { thumb: 'bent', index: 'straight', middle: 'straight', ring: 'half', pinky: 'bent' },
-  });
-  assert.deepEqual(lines, [
-    'Рука повёрнута к камере ребром.',
-    'Прямые: указательный, средний.',
-    'Полусогнуты: безымянный.',
-    'Согнуты: большой, мизинец.',
-  ]);
-});
-
-test('describeChecks: пустые группы не выводятся', () => {
-  const lines = describeChecks(SHAPES.find((s) => s.id === 'test-open-palm'));
-  assert.deepEqual(lines, [
-    'Ладонь повёрнута к камере.',
-    'Прямые: большой, указательный, средний, безымянный, мизинец.',
-  ]);
-});
-
-test('shapeLabel: буква или название тестовой формы', () => {
-  assert.equal(shapeLabel({ letter: 'В', title: 'Буква В' }), 'В');
-  assert.equal(shapeLabel({ letter: null, title: 'Тест: кулак' }), 'Тест: кулак');
 });
 
 test('вкладка «Слова»: название жеста всегда в кавычках — это слово, а не оценка', () => {

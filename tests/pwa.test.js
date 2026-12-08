@@ -22,7 +22,6 @@ test('PWA: каждый файл из кэша существует', () => {
 test('PWA: в кэше все модули приложения, MediaPipe, модель и иконки', () => {
   const expected = [
     'index.html',
-    'lesson.html',
     'manifest.webmanifest',
     ...files('src/'),
     ...files('public/icons/'),
@@ -49,12 +48,12 @@ test('PWA: версия кэша меняется вместе с моделью
   assert.match(sw, /const CACHE = `tinysigns-\$\{VERSION\}-\$\{MODEL_SHA256\}`/);
 });
 
-test('PWA: манифест, иконки и подключение на обеих страницах', () => {
+test('PWA: манифест, иконки и подключение на главной', () => {
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.equal(manifest.display, 'standalone');
   assert.ok(manifest.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
   for (const icon of manifest.icons) assert.ok(existsSync(new URL(icon.src, root)), `нет иконки ${icon.src}`);
-  for (const page of ['index.html', 'lesson.html']) {
+  for (const page of ['index.html']) {
     assert.match(read(page), /<link rel="manifest" href="manifest\.webmanifest">/, page);
   }
 });

@@ -13,8 +13,7 @@ import { createProgress } from './progress.js';
 import { createStubRecognizer } from './recognizer-stub.js';
 import { createLetterRecognizer, loadLetterModel } from './letter-model.js';
 import { createReminders, meanLuma } from './reminders.js';
-import { createStabilizer } from './stable.js';
-import { createSuccessTracker } from './lesson.js';
+import { createStabilizer, createSuccessTracker } from './stable.js';
 import { baseMood, createMascot } from './mascot.js';
 import { createConfetti } from './confetti.js';
 import { STATIC_LETTERS, isHardLetter, isValidWord } from './letters.js';
@@ -684,7 +683,6 @@ function fillStaticTexts() {
   $('mascot').setAttribute('aria-label', T.mascotName);
   set('start', T.cameraStart);
   set('stop', T.cameraStop);
-  set('lesson-link', T.lessonLink);
   set('parents-heading', T.parentsHeading);
   set('parents-progress-heading', T.parentsProgressHeading);
   set('parents-model-heading', T.parentsModelHeading);

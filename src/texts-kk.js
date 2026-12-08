@@ -105,7 +105,6 @@ export const HOME_TEXTS_KK = {
   resetConfirm: 'Аты мен барлық жетістіктер өшірілсін бе? Мұны кері қайтару мүмкін емес.',
   close: 'Жабу',
 
-  lessonLink: 'Қол пішінін эталондармен тексеру (орысша)',
 };
 
 export const SIGNS_TEXTS_KK = {

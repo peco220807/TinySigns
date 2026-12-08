@@ -28,3 +28,29 @@ export function createStabilizer(holdMs = FEEDBACK_HOLD_MS) {
     },
   };
 }
+
+// Засчитывает событие, когда условие держится holdMs подряд (кольцо
+// удержания на главной). push(isOk, now) возвращает true один раз — в момент,
+// когда время набралось; reset() — начать заново.
+export function createSuccessTracker(holdMs) {
+  let okSince = null;
+  let fired = false;
+  return {
+    push(isOk, now) {
+      if (!isOk) {
+        okSince = null;
+        return false;
+      }
+      okSince ??= now;
+      if (!fired && now - okSince >= holdMs) {
+        fired = true;
+        return true;
+      }
+      return false;
+    },
+    reset() {
+      okSince = null;
+      fired = false;
+    },
+  };
+}
